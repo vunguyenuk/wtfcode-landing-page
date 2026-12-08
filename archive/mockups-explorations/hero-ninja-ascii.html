@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WTFCode · Ninja ASCII — 3 design directions</title>
+<style>
+  :root { --ui-bg:#111114; --ui-line:#2a2a30; --ui-text:#e8e8ec; --ui-muted:#9a9aa5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ui-bg); color:var(--ui-text); font:14px/1.5 ui-sans-serif, system-ui, -apple-system, "Geist", sans-serif; }
+  header.tools { display:flex; flex-wrap:wrap; gap:16px 28px; align-items:center; padding:14px 20px; border-bottom:1px solid var(--ui-line); position:sticky; top:0; background:var(--ui-bg); z-index:5; }
+  .grp { display:flex; gap:6px; align-items:center; }
+  .grp span { color:var(--ui-muted); font-size:12px; margin-right:4px; }
+  button { font:inherit; font-size:13px; color:var(--ui-text); background:#1c1c21; border:1px solid var(--ui-line); padding:6px 12px; border-radius:8px; cursor:pointer; min-height:32px; }
+  button[aria-pressed="true"] { background:#e8e8ec; color:#111; border-color:#e8e8ec; }
+  main { padding:24px 20px 48px; display:flex; flex-direction:column; align-items:center; gap:20px; }
+  .stage { position:relative; overflow:hidden; border-radius:14px; border:1px solid var(--ui-line); transition: width .3s, height .3s; }
+  .stage.desktop { width:min(1280px, 100%); aspect-ratio: 16/9; }
+  .stage.mobile { width:390px; height:780px; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  /* hero overlay */
+  .hero { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:0 6%; pointer-events:none; }
+  .stage.mobile .hero { justify-content:flex-start; padding:96px 22px 0; }
+  .nav { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:18px 6%; font-weight:700; letter-spacing:.2px; }
+  .stage.mobile .nav { padding:16px 20px; }
+  .nav .links { display:flex; gap:24px; font-weight:500; font-size:13px; opacity:.75; }
+  .stage.mobile .nav .links { display:none; }
+  .nav .menu { display:none; font-size:13px; font-weight:500; border:1px solid currentColor; padding:6px 10px; border-radius:8px; opacity:.8; }
+  .stage.mobile .nav .menu { display:block; }
+  .eyebrow { font-family: ui-monospace, "Geist Mono", "Commit Mono", monospace; font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:16px; }
+  h1 { margin:0; font-weight:600; letter-spacing:-0.035em; line-height:1.02; font-size:clamp(34px, 4.6vw, 64px); max-width:11.5ch; }
+  .stage.mobile h1 { font-size:38px; }
+  .sub { margin-top:18px; max-width:40ch; font-size:17px; line-height:1.5; opacity:.85; }
+  .stage.mobile .sub { font-size:15px; }
+  .ctas { margin-top:26px; display:flex; gap:10px; flex-wrap:wrap; pointer-events:auto; }
+  .cta { padding:13px 20px; border-radius:10px; font-weight:600; font-size:15px; border:1px solid transparent; }
+  .meta { margin-top:12px; font-size:12px; opacity:.6; font-family: ui-monospace, "Geist Mono", monospace; }
+  .caption { position:absolute; font-family: ui-monospace, "Geist Mono", monospace; font-size:12px; padding:8px 10px; border-radius:6px; max-width:240px; line-height:1.4; transition: opacity .3s; }
+  .notes { width:min(1280px,100%); display:grid; grid-template-columns: 1.2fr 1fr 1fr; gap:16px; }
+  .notes > div { border:1px solid var(--ui-line); border-radius:12px; padding:16px 18px; }
+  .notes h3 { margin:0 0 8px; font-size:14px; }
+  .notes p, .notes li { color:#c8c8d0; margin:0; font-size:13px; }
+  .notes ul { margin:0; padding-left:18px; }
+  @media (max-width: 900px){ .notes { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header class="tools">
+  <div class="grp" role="group" aria-label="Direction"><span>Hướng</span>
+    <button data-dir="neon" aria-pressed="true">A · Neon Glyph</button>
+    <button data-dir="ink" aria-pressed="false">B · Ink &amp; Signal</button>
+    <button data-dir="mono" aria-pressed="false">C · Terminal Mono</button>
+  </div>
+  <div class="grp" role="group" aria-label="State"><span>Trạng thái</span>
+    <button data-state="idle" aria-pressed="true">Idle · rình</button>
+    <button data-state="strike" aria-pressed="false">Strike · bắt lỗi</button>
+    <button data-state="dissolve" aria-pressed="false">Dissolve · chuyển cảnh</button>
+  </div>
+  <div class="grp" role="group" aria-label="Viewport"><span>Khung</span>
+    <button data-vp="desktop" aria-pressed="true">Desktop</button>
+    <button data-vp="mobile" aria-pressed="false">Mobile</button>
+  </div>
+  <div class="grp"><span>Chuyển động</span><button id="motion" aria-pressed="false">Giảm chuyển động</button></div>
+</header>
+<main>
+  <div class="stage desktop" id="stage">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="nav"><div>WTFCode</div><div class="links"><span>How it works</span><span>Example</span><span>Pricing</span><span>Security</span><span>FAQ</span></div><div class="menu">☰ Menu</div></div>
+    <div class="hero">
+      <div class="eyebrow" id="eyebrow">Watch mode · Claude Code &amp; Codex</div>
+      <h1>See what your agent changed — before you merge.</h1>
+      <p class="sub">WTFCode watches your agent edit, runs your repo on your Mac, and catches the check it quietly deleted.</p>
+      <div class="ctas"><span class="cta" id="cta1"> Download for Mac</span><span class="cta" id="cta2">Watch the 60s story ↓</span></div>
+      <div class="meta">Apple silicon · macOS 12+ · your repo never leaves your Mac</div>
+    </div>
+    <div class="caption" id="cap"></div>
+  </div>
+  <section class="notes">
+    <div><h3 id="nTitle"></h3><p id="nBody"></p></div>
+    <div><h3>Lấy từ tham chiếu</h3><ul id="nTake"></ul></div>
+    <div><h3>Đánh đổi</h3><ul id="nRisk"></ul></div>
+  </section>
+</main>
+<script>
+const DIRS = {
+  neon: {
+    bg:'#040607', text:'#eafcff', muted:'#7fb3bd', eyebrow:'#5eead4',
+    cta1:['#5eead4','#04110f'], cta2:['transparent','#eafcff','#1f3a40'],
+    tile:'rgba(20,60,70,0.55)', tileHi:'rgba(40,110,120,0.55)',
+    body:['#2dd4bf','#22b8c9','#38bdf8','#14b8a6'], head:['#67e8f9','#a78bfa','#5eead4'],
+    mask:['#1e3a5f','#334155'], eye:'#ffffff', ribbon:['#c084fc','#a78bfa','#e879f9'], katana:'#e0f2fe',
+    bug:'#ff5a5f', fixed:'#4ade80', ambient:'rgba(94,234,212,0.35)',
+    capBg:'rgba(10,30,34,.85)', capFg:'#a5f3fc',
+    title:'A · Neon Glyph — bám sát ảnh octopus',
+    desc:'Ninja là một đám ô ký tự phát sáng cyan, teal và tím trên nền gần đen. Dải khăn (headband) bay như xúc tu của con bạch tuộc. Lỗi agent là một cụm ký tự đỏ duy nhất trên màn hình, nên mắt người xem đi thẳng tới nó.',
+    take:['Lưới ô vuông tối, mỗi ô một glyph (từ ảnh octopus)','Ký tự lẻ bay quanh viền, mép tan dần','Màu đỏ chỉ dành cho lỗi: một tín hiệu duy nhất'],
+    risk:['Neon trên nền đen là thẩm mỹ “hacker” khá phổ biến, nên phải dựa vào nét vẽ ninja để có cá tính riêng','Chữ trắng trên nền đen: tương phản ổn, nhưng glyph nền phải đủ tối để không lấn headline'],
+  },
+  ink: {
+    bg:'#efe9dd', text:'#141210', muted:'#5b544a', eyebrow:'#c2281f',
+    cta1:['#141210','#efe9dd'], cta2:['transparent','#141210','#141210'],
+    tile:null, tileHi:null,
+    body:['#141210','#2b2620','#141210'], head:['#141210','#3a332a'],
+    mask:['#6b6256'], eye:'#e5322d', ribbon:['#e5322d','#c2281f'], katana:'#141210',
+    bug:'#e5322d', fixed:'#141210', ambient:'rgba(20,18,16,0.22)',
+    capBg:'#141210', capFg:'#efe9dd',
+    title:'B · Ink & Signal — ASCII gặp truyện tranh khắc gỗ',
+    desc:'Mượn tinh thần của video tham chiếu: nền giấy ngà, ninja vẽ bằng ký tự mực đen như tranh khắc, và một màu tín hiệu đỏ cho khăn, mắt và lỗi. Trông giống tranh minh hoạ hơn là giao diện hacker, nên khác biệt nhất so với các dev tool khác.',
+    take:['Nền giấy, mực đen, một màu đỏ tín hiệu (từ video)','Ô chú thích kiểu truyện tranh dẫn chuyện','Glyph ASCII giữ vai trò nét khắc'],
+    risk:['Rời xa brand tối hiện tại (nền đen, xanh #2997FF), nên cần team WTFCode đồng ý','Đỏ vừa là màu brand vừa là màu lỗi, dễ lẫn nghĩa'],
+  },
+  mono: {
+    bg:'#000000', text:'#f5f5f5', muted:'#9a9a9a', eyebrow:'#2997ff',
+    cta1:['#f5f5f5','#000000'], cta2:['transparent','#f5f5f5','#3a3a3a'],
+    tile:'rgba(255,255,255,0.05)', tileHi:'rgba(255,255,255,0.09)',
+    body:['#d4d4d4','#a3a3a3','#e5e5e5'], head:['#f5f5f5','#d4d4d4'],
+    mask:['#404040'], eye:'#2997ff', ribbon:['#2997ff','#1f7fe0'], katana:'#ffffff',
+    bug:'#ff5a5f', fixed:'#3ddc84', ambient:'rgba(255,255,255,0.18)',
+    capBg:'#111', capFg:'#d4d4d4',
+    title:'C · Terminal Mono — giữ đúng brand hiện tại',
+    desc:'Dùng đúng token của wtfcode.dev: nền đen, chữ trắng, accent xanh #2997FF. Ninja là glyph đơn sắc như output trong terminal. Chỉ mắt và khăn mang màu accent. Kín đáo và gần với sản phẩm nhất, nhưng ít “wow” nhất.',
+    take:['Giữ nguyên token brand (styles.css gốc)','Glyph như output terminal, thứ người dùng nhìn mỗi ngày','Accent xanh dẫn mắt tới khăn và mắt ninja'],
+    risk:['Đơn sắc dễ trông lạnh và “đúng nhưng nhạt”','Ít gợi tới ảnh octopus mà bạn thích'],
+  }
+};
+const CHARS = "`.:;!t%oX8S#@";
+const RIB = 170, BODY = 60, HEAD = 95, MASK = 30, EYE = 250, KAT = 215, BUG = 130;
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const off = document.createElement('canvas'), octx = off.getContext('2d', { willReadFrequently:true });
+const stage = document.getElementById('stage');
+let dir = 'neon', state = 'idle', reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,cell=12,cols=0,rows=0,dpr=1, seeds=[], glyphIdx=[], particles=[], t0=performance.now();
+document.getElementById('motion').setAttribute('aria-pressed', reduced);
+
+function resize(){
+  const r = stage.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio||1);
+  W = r.width; H = r.height; cv.width = W*dpr; cv.height = H*dpr;
+  cell = stage.classList.contains('mobile') ? 9 : Math.max(9, Math.round(W/110));
+  cols = Math.ceil(W/cell); rows = Math.ceil(H/cell); off.width = cols; off.height = rows;
+  seeds = Array.from({length:cols*rows}, ()=>Math.random());
+  glyphIdx = seeds.map(s=>Math.floor(s*CHARS.length));
+  particles = [];
+}
+let ONLY=null;
+function part(id){ return id===ONLY ? '#fff' : 'rgba(0,0,0,0)'; }
+const ZORDER=[RIB,BODY,KAT,HEAD,MASK,EYE,BUG];
+
+// ninja drawn in local 0..300 x 0..420 space
+function drawNinja(g, t, strikeP){
+  const b = Math.sin(t*1.6)*3;
+  // ribbons (behind), flowing like tentacles
+  for (let k=0;k<2;k++){
+    let px=172, py=74+k*9;
+    for (let i=1;i<=22;i++){
+      const nx = 172 - i*8.5 - k*4, ny = 74 + k*9 + i*3.2 + Math.sin(t*2.6 - i*0.42 + k)*(i*1.15);
+      g.strokeStyle = part(RIB); g.lineWidth = Math.max(1.5, 11 - i*0.42); g.lineCap='round';
+      g.beginPath(); g.moveTo(px,py); g.lineTo(nx,ny); g.stroke(); px=nx; py=ny;
+    }
+  }
+  g.lineCap='round'; g.lineJoin='round';
+  // legs
+  g.strokeStyle = part(BODY); g.lineWidth = 30;
+  g.beginPath(); g.moveTo(125,250); g.lineTo(95,325); g.lineTo(62,405); g.stroke();
+  g.beginPath(); g.moveTo(175,250); g.lineTo(212,318); g.lineTo(240,405); g.stroke();
+  // torso
+  g.fillStyle = part(BODY);
+  g.beginPath(); g.moveTo(112,128+b); g.lineTo(190,128+b); g.lineTo(204,262); g.lineTo(98,262); g.closePath(); g.fill();
+  // sash
+  g.fillStyle = part(MASK); g.fillRect(100,212,104,14);
+  // front arm
+  g.strokeStyle = part(BODY); g.lineWidth = 22;
+  g.beginPath(); g.moveTo(118,148+b); g.lineTo(78,198); g.lineTo(98,232); g.stroke();
+  // katana + sword arm (pivot at hand)
+  const hand = {x:214, y:222};
+  const ang = strikeP==null ? -1.25 : (-1.25 + Math.sin(Math.min(1,strikeP)*Math.PI/2)*2.95);
+  g.beginPath(); g.moveTo(186,146+b); g.lineTo(226,190); g.lineTo(hand.x,hand.y); g.stroke();
+  g.strokeStyle = part(KAT); g.lineWidth = 5;
+  g.beginPath(); g.moveTo(hand.x,hand.y); g.lineTo(hand.x+Math.cos(ang)*190, hand.y+Math.sin(ang)*190); g.stroke();
+  // head + hood
+  g.fillStyle = part(HEAD); g.beginPath(); g.arc(150,88+b*0.6,42,0,Math.PI*2); g.fill();
+  g.fillStyle = part(MASK); g.fillRect(110,80+b*0.6,80,22);
+  g.fillStyle = part(EYE); g.fillRect(128,87+b*0.6,14,6); g.fillRect(158,87+b*0.6,14,6);
+}
+
+function frame(now){
+  const t = reduced ? 1.2 : (now - t0)/1000;
+  const D = DIRS[dir];
+  const mobile = stage.classList.contains('mobile');
+  // layout of ninja in grid space
+  const scale = mobile ? (rows*0.33)/420 : (rows*0.86)/420;
+  const ox = mobile ? cols*0.50 : cols*0.60, oy = mobile ? rows*0.66 : rows*0.10;
+  const bug = mobile ? {x:cols*0.20, y:rows*0.93} : {x:cols*0.46, y:rows*0.70};
+  // timeline for strike
+  let strikeP = null, bugAlive = true, fixedT = 0;
+  const loop = state==='strike' ? (t % 3.4) : 0;
+  if (state==='strike'){ if (loop>0.9 && loop<1.25) strikeP=(loop-0.9)/0.35; else if (loop>=1.25) strikeP=1; else strikeP=0;
+    if (loop>=1.2){ bugAlive=false; fixedT = loop-1.2; } }
+  // dissolve progress
+  const dp = state==='dissolve' ? (reduced?0.45:(0.5-0.5*Math.cos(t*0.9))) : 0;
+
+  const layers = {};
+  for (const id of ZORDER){
+    ONLY=id; octx.setTransform(1,0,0,1,0,0); octx.clearRect(0,0,cols,rows);
+    if (id===BUG){ if (bugAlive){ const p = reduced?1:1+Math.sin(t*5)*0.08; octx.fillStyle='#fff';
+        octx.beginPath(); octx.ellipse(bug.x,bug.y,3.6*p*(mobile?1.4:1),1.8*p*(mobile?1.4:1),0,0,Math.PI*2); octx.fill(); } }
+    else { octx.setTransform(scale,0,0,scale,ox,oy); drawNinja(octx,t,strikeP); }
+    layers[id]=octx.getImageData(0,0,cols,rows).data;
+  }
+  ONLY=null;
+  const N=cols*rows, img=new Uint8ClampedArray(N*4);
+  for (let i=0;i<N;i++){ let best=-1, bestA=0, top=-1;
+    for (const id of ZORDER){ const a=layers[id][i*4+3]; if (a>bestA){bestA=a;best=id;} if (a>115) top=id; }
+    img[i*4]= top>=0?top:(best<0?0:best); img[i*4+3]=bestA; }
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle = D.bg; ctx.fillRect(0,0,W,H);
+  ctx.font = `600 ${Math.round(cell*0.82)}px ui-monospace, "Geist Mono", Menlo, monospace`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const pick = (arr,s)=>arr[Math.floor(s*arr.length)%arr.length];
+  for (let y=0;y<rows;y++) for (let x=0;x<cols;x++){
+    const i=y*cols+x, a=img[i*4+3]/255, s=seeds[i];
+    const cx = x*cell+cell/2, cy=y*cell+cell/2;
+    if (a < 0.05){
+      if (s>0.9965 && !reduced ? (Math.sin(t*0.7+s*90)>0.6) : s>0.9985){ ctx.fillStyle=D.ambient; ctx.fillText(CHARS[glyphIdx[i]%CHARS.length],cx,cy); }
+      continue;
+    }
+    if (dp>0 && s < dp){ // dissolving cells become particles
+      if (!reduced && Math.random()<0.04) particles.push({x:cx,y:cy,vx:1.2+Math.random()*2.2,vy:-0.6-Math.random()*1.6,life:1,ch:CHARS[glyphIdx[i]],c:pick(D.body,s)});
+      continue;
+    }
+    const id = img[i*4];
+    let col;
+    if (id>=235) col=D.eye; else if (id>=200) col=D.katana; else if (id>=150) col=pick(D.ribbon,s); else if (id>=115) col=D.bug;
+    else if (id>=80) col=pick(D.head,s); else if (id>=45) col=pick(D.body,s); else col=pick(D.mask,s);
+    if (!reduced && Math.random()<0.025) glyphIdx[i]=Math.floor(Math.random()*CHARS.length);
+    const dens = Math.min(CHARS.length-1, Math.floor(a*(CHARS.length-1)*1.15));
+    const ch = a>0.55 ? CHARS[Math.max(dens-2, (glyphIdx[i]%5)+8)] : CHARS[Math.min(dens, glyphIdx[i]%6+1)];
+    if (D.tile && a>0.4){ ctx.fillStyle = (id>=235||id>=200)?D.tileHi:D.tile; ctx.fillRect(x*cell+0.5,y*cell+0.5,cell-1,cell-1); }
+    ctx.globalAlpha = a>0.4 ? 1 : 0.35 + a;
+    ctx.fillStyle = col; ctx.fillText(ch,cx,cy); ctx.globalAlpha=1;
+    // edge drips, like the octopus' loose glyphs
+    if (!reduced && a<0.4 && Math.random()<0.0035) particles.push({x:cx,y:cy,vx:-0.3-Math.random()*0.6,vy:0.25+Math.random()*0.5,life:1,ch:CHARS[glyphIdx[i]],c:col});
+  }
+  // bug burst
+  if (state==='strike' && !bugAlive && fixedT<0.05 && !reduced){
+    for (let k=0;k<40;k++) particles.push({x:bug.x*cell,y:bug.y*cell,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,life:1,ch:CHARS[k%CHARS.length],c:D.bug});
+  }
+  // particles
+  for (const p of particles){ p.x+=p.vx; p.y+=p.vy; p.life-=0.012; ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.c; ctx.fillText(p.ch,p.x,p.y); }
+  ctx.globalAlpha=1; particles = particles.filter(p=>p.life>0).slice(-900);
+
+  // caption (comic-style narration box)
+  const cap = document.getElementById('cap');
+  cap.style.background=D.capBg; cap.style.color=D.capFg;
+  const bx = bug.x*cell, by = bug.y*cell;
+  if (state==='idle'){ cap.textContent='⚠ guard removed — a declined card can reach capture()'; cap.style.left=Math.max(12,bx-20)+'px'; cap.style.top=(mobile?by-60:by+18)+'px'; cap.style.opacity=1; }
+  else if (state==='strike'){ cap.textContent = bugAlive ? 'agent: “Done. Build passes.”' : '✓ caught before merge — guard restored, test added'; cap.style.left=Math.max(12,bx-20)+'px'; cap.style.top=(mobile?by-60:by+18)+'px'; cap.style.opacity=1; }
+  else { cap.textContent='scroll ↓ — scene 2: the card that bounced'; cap.style.left=(mobile?20:W*0.06)+'px'; cap.style.top=(H-56)+'px'; cap.style.opacity=1; }
+  if (!reduced) requestAnimationFrame(frame);
+}
+
+function applyDir(){
+  const D = DIRS[dir];
+  stage.style.background = D.bg; stage.style.color = D.text;
+  document.getElementById('eyebrow').style.color = D.eyebrow;
+  const c1=document.getElementById('cta1'), c2=document.getElementById('cta2');
+  c1.style.background=D.cta1[0]; c1.style.color=D.cta1[1];
+  c2.style.background=D.cta2[0]; c2.style.color=D.cta2[1]; c2.style.borderColor=D.cta2[2];
+  document.getElementById('nTitle').textContent=D.title; document.getElementById('nBody').textContent=D.desc;
+  document.getElementById('nTake').innerHTML=D.take.map(s=>`<li>${s}</li>`).join('');
+  document.getElementById('nRisk').innerHTML=D.risk.map(s=>`<li>${s}</li>`).join('');
+}
+function press(sel, attr, val){ document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed', b.dataset[attr]===val)); }
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{dir=b.dataset.dir;press('[data-dir]','dir',dir);applyDir();particles=[];if(reduced)frame(performance.now());});
+document.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{state=b.dataset.state;press('[data-state]','state',state);t0=performance.now();particles=[];if(reduced)frame(performance.now());});
+document.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>{stage.className='stage '+b.dataset.vp;press('[data-vp]','vp',b.dataset.vp);setTimeout(()=>{resize();if(reduced)frame(performance.now());},320);});
+document.getElementById('motion').onclick=(e)=>{reduced=!reduced;e.currentTarget.setAttribute('aria-pressed',reduced);if(!reduced)requestAnimationFrame(frame);else frame(performance.now());};
+// URL params for screenshots: ?dir=ink&state=strike&vp=mobile
+const q=new URLSearchParams(location.search);
+if(q.get('dir')){dir=q.get('dir');press('[data-dir]','dir',dir);}
+if(q.get('state')){state=q.get('state');press('[data-state]','state',state);}
+if(q.get('vp')){stage.className='stage '+q.get('vp');press('[data-vp]','vp',q.get('vp'));}
+window.addEventListener('resize',()=>{resize(); if(reduced) frame(performance.now());});
+applyDir(); resize(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

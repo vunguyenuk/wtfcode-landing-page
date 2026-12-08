@@ -1,0 +1,404 @@
+<!DOCTYPE html><html lang="en"><head>
+<script id="local-replay-hosts">window.__CS_EXTERNAL_HOSTS__ = [];</script>
+<script id="local-replay-url">
+  // Mirrored links become root-relative ("/__external/host/…"), but scripts
+  // often pass them as the base of new URL(path, base), which must be
+  // absolute — Framer's CMS loader crashes the whole page on that. Resolve a
+  // root-relative base against this origin.
+  (function () {
+    var NativeURL = window.URL;
+    if (!NativeURL) return;
+    function fixBase(base) {
+      return typeof base === "string" && base.charAt(0) === "/" && base.charAt(1) !== "/" ? location.origin + base : base;
+    }
+    try {
+      var LocalURL = class URL extends NativeURL {
+        constructor(url, base) {
+          if (arguments.length > 1 && base !== undefined) super(url, fixBase(base));
+          // A link we rewrote ("https://cdn…" → "/__external/…") used alone.
+          else if (typeof url === "string" && url.indexOf("/__external/") === 0) super(location.origin + url);
+          else super(url);
+        }
+        static [Symbol.hasInstance](value) { return value instanceof NativeURL; }
+      };
+      if (NativeURL.canParse) LocalURL.canParse = function (url, base) { return base !== undefined ? NativeURL.canParse(url, fixBase(base)) : NativeURL.canParse(url); };
+      if (NativeURL.parse) LocalURL.parse = function (url, base) { return base !== undefined ? NativeURL.parse(url, fixBase(base)) : NativeURL.parse(url); };
+      window.URL = LocalURL;
+    } catch (error) {}
+  })();
+</script>
+<script id="local-replay-guard">
+  window.__LOCAL_REPLAY__ = true;
+  window.__csNavigate = function (target) {
+    try {
+      var url = new URL(target, location.href);
+      var here = location.href.split("#")[0];
+      // A "go to the canonical domain" check points back at this very page
+      // once its address is made local; following it would reload forever.
+      if (url.origin !== location.origin) console.warn("[local replay] chặn chuyển hướng ra " + url.origin);
+      else if (url.href.split("#")[0] === here || (url.pathname === location.pathname && !url.search)) console.warn("[local replay] bỏ qua chuyển hướng về chính trang này");
+      else location.href = url.href;
+    } catch (error) {}
+  };
+  // Redirects written as location.href = "https://live-site…" cannot be
+  // rewritten in the code, so stop them as they happen. Links the visitor
+  // clicks are left alone.
+  if (window.navigation && navigation.addEventListener) {
+    navigation.addEventListener("navigate", function (event) {
+      try {
+        if (event.userInitiated || !event.cancelable || event.hashChange) return;
+        if (new URL(event.destination.url).origin !== location.origin) {
+          event.preventDefault();
+          console.warn("[local replay] chặn chuyển hướng ra " + event.destination.url);
+        }
+      } catch (error) {}
+    });
+  }
+  // Trackers, ad pixels and chat widgets are not part of the page. Their
+  // <script> tags are taken out when the copy is built, but most are added
+  // by a small inline loader while the page runs, and would then be fetched
+  // from the internet and report every preview as a real visit. Stop those
+  // here, quietly, the way an ad blocker does.
+  (function () {
+    var hosts = new RegExp("(?:^|\\.)(?:googleadservices\\.com|googlesyndication\\.com|g\\.doubleclick\\.net|firstpromoter\\.com|apollo\\.io|aplo-evnt\\.com|bing\\.com|sentry\\.io|sentry-cdn\\.com|nr-data\\.net|newrelic\\.com|datadoghq\\.com|hs-banner\\.com|hs-scripts\\.com|usemessages\\.com|hscollectedforms\\.net|rewardful\\.com|cal\\.com|calendly\\.com|googletagmanager\\.com|google-analytics\\.com|analytics\\.google\\.com|doubleclick\\.net|connect\\.facebook\\.net|facebook\\.net|hotjar\\.com|clarity\\.ms|segment\\.(?:com|io)|cdn\\.segment\\.com|intercom(?:cdn)?\\.io|widget\\.intercom\\.io|js\\.hs-scripts\\.com|hs-analytics\\.net|hubspot\\.com|hsforms\\.net|cookiebot\\.com|cookielaw\\.org|onetrust\\.com|cloudflareinsights\\.com|posthog\\.com|plausible\\.io|mixpanel\\.com|amplitude\\.com|fullstory\\.com|heapanalytics\\.com|crisp\\.chat|tawk\\.to|drift\\.com|zdassets\\.com|linkedin\\.com|licdn\\.com|snap\\.licdn\\.com|ads-twitter\\.com|tiktok\\.com|reddit\\.com|redditstatic\\.com|clearbit\\.com|unifyintent\\.com|claydar\\.com|vercel-insights\\.com|vercel-scripts\\.com|stripe\\.com|stripe\\.network|launchdarkly\\.com|analytics\\.twitter\\.com|t\\.co|vibe\\.co|bzrcdn\\.openai\\.com|adsrvr\\.org|taboola\\.com|outbrain\\.com|criteo\\.(?:com|net)|ct\\.pinterest\\.com|quantserve\\.com|scorecardresearch\\.com|optimizely\\.com|mouseflow\\.com|smartlook\\.com|logrocket\\.(?:com|io)|lr-ingest\\.io|bugsnag\\.com|rollbar\\.com|rudderstack\\.com|customer\\.io|klaviyo\\.com|braze\\.com|onesignal\\.com|recaptcha\\.net|hcaptcha\\.com|usercentrics\\.eu|termly\\.io|iubenda\\.com|trustarc\\.com|osano\\.com|cookieyes\\.com|g2crowd\\.com|6sc\\.co|zoominfo\\.com|ws\\.zoominfo\\.com|leadfeeder\\.com|lfeeder\\.com|rb2b\\.com|warmly\\.ai|koala\\.live|getkoala\\.com|commonroom\\.io|qualified\\.com|chilipiper\\.com)$", "i");
+    var paths = new RegExp("beehiiv-adnetwork|\\/pagead\\/|\\/ads\\/ga-audiences|\\/uwt\\.js$|\\/fbevents\\.js$|\\/gtag\\/js$|\\/gtm\\.js$|\\/recaptcha\\/", "i");
+    function blocked(target) {
+      try {
+        if (typeof target !== "string" && !(target instanceof URL)) return false;
+        var url = new URL(String(target), location.href);
+        if (url.origin === location.origin || !/^https?:$/.test(url.protocol)) return false;
+        return hosts.test(url.hostname) || paths.test(url.pathname);
+      } catch (error) { return false; }
+    }
+    function guardSrc(prototype) {
+      try {
+        var native = Object.getOwnPropertyDescriptor(prototype, "src");
+        if (!native || !native.set) return;
+        Object.defineProperty(prototype, "src", {
+          configurable: true, enumerable: native.enumerable,
+          get: function () { return native.get.call(this); },
+          set: function (value) { if (blocked(String(value))) this.setAttribute("data-cs-blocked", String(value)); else native.set.call(this, value); }
+        });
+      } catch (error) {}
+    }
+    guardSrc(HTMLScriptElement.prototype);
+    guardSrc(HTMLImageElement.prototype);
+    try {
+      var setAttribute = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (name, value) {
+        if ((this.tagName === "SCRIPT" || this.tagName === "IMG") && String(name).toLowerCase() === "src" && blocked(String(value))) return setAttribute.call(this, "data-cs-blocked", value);
+        return setAttribute.apply(this, arguments);
+      };
+    } catch (error) {}
+    var nativeFetch = window.fetch;
+    if (nativeFetch) {
+      window.fetch = function (input, init) {
+        try {
+          var target = typeof input === "string" || input instanceof URL ? String(input) : input && input.url;
+          if (target && blocked(target)) return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
+        } catch (error) {}
+        return nativeFetch.apply(this, arguments);
+      };
+    }
+    var open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, target) {
+      if (blocked(String(target))) arguments[1] = "data:application/json,{}";
+      return open.apply(this, arguments);
+    };
+    if (navigator.sendBeacon) {
+      var beacon = navigator.sendBeacon.bind(navigator);
+      try { navigator.sendBeacon = function (target, data) { return blocked(String(target)) ? true : beacon(target, data); }; } catch (error) {}
+    }
+    // Inline snippets that call into a removed tracker would stop with
+    // "… is not defined"; give the common ones something harmless to call.
+    ["ttd_dom_ready"].forEach(function (name) { if (!(name in window)) window[name] = function () {}; });
+  })();
+  if (navigator.serviceWorker) {
+    try { navigator.serviceWorker.register = function () { return Promise.reject(new Error("disabled in local replay")); }; } catch (error) {}
+  }
+  // Scripts build some addresses at run time (an API host from a project id,
+  // file links from a query result), so the copy-time rewrite never sees
+  // them. Send requests for a mirrored host to the local copy instead of the
+  // live server, which also refuses them from this origin (CORS).
+  (function () {
+    var hosts = window.__CS_EXTERNAL_HOSTS__ || [];
+    if (!hosts.length) return;
+    function local(target) {
+      try {
+        var url = new URL(target, location.href);
+        if (url.origin === location.origin || !/^https?:$/.test(url.protocol) || hosts.indexOf(url.host) < 0) return null;
+        return "/__external/" + url.host + url.pathname + url.search;
+      } catch (error) { return null; }
+    }
+    var nativeFetch = window.fetch;
+    if (nativeFetch) {
+      window.fetch = function (input, init) {
+        try {
+          var target = typeof input === "string" || input instanceof URL ? String(input) : input && input.url;
+          var mapped = target && local(target);
+          if (mapped) input = typeof input === "string" || input instanceof URL ? mapped : new Request(mapped, input);
+        } catch (error) {}
+        return nativeFetch.call(this, input, init);
+      };
+    }
+    var open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, target) {
+      var mapped = local(target);
+      if (mapped) arguments[1] = mapped;
+      return open.apply(this, arguments);
+    };
+  })();
+</script>
+<style id="local-replay-overrides">
+  #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, #onetrust-consent-sdk,
+  .CybotCookiebotHiddenIframe, .CybotCookiebotOffscreenIframe { display: none !important; }
+</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="">
+    <title>Ninku · Navigate every stack in one Human IDE</title>
+    <meta name="description" content="Stop juggling a terminal, VS Code, IntelliJ, PyCharm, WebStorm, and Xcode. Navigate, diff, and run every stack in one native IDE.">
+    <link rel="icon" type="image/svg+xml" href="/mark.svg">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="canonical" href="https://ninku.dev/">
+    <meta property="og:site_name" content="Ninku">
+    <meta property="og:title" content="Ninku · Navigate every stack in one Human IDE">
+    <meta property="og:description" content="Navigate, diff, and run every stack in one native IDE instead of juggling a terminal, VS Code, IntelliJ, PyCharm, WebStorm, and Xcode.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://ninku.dev/">
+    <meta property="og:image" content="https://ninku.dev/demos/polyglot-browse.jpg">
+    <meta property="og:image:alt" content="Ninku IDE navigating Swift, Kotlin, Go, and React files in one Sumi ink workspace">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="module" crossorigin="" src="/assets/main-DlUft4-l.js"></script>
+    <link rel="modulepreload" crossorigin="" href="/assets/themeChrome-BDA1x6H3.js">
+    <link rel="modulepreload" crossorigin="" href="/assets/Download-D75zFS6y.js">
+    <link rel="modulepreload" crossorigin="" href="/assets/pricing-BWZnVawj.js">
+    <link rel="stylesheet" crossorigin="" href="/assets/themeChrome-RD12agih.css">
+  <style id="capture-studio-selection">[data-capture-studio-hidden="true"]{display:none!important}</style></head>
+  <body>
+    <div id="root"><link rel="preload" as="image" href="/mark.svg"><link rel="preload" as="image" href="/logos/claude.svg"><link rel="preload" as="image" href="/logos/codex.svg"><link rel="preload" as="image" href="/logos/agents/antigravity.svg"><link rel="preload" as="image" href="/logos/agents/cursor-agent.svg"><link rel="preload" as="image" href="/logos/agents/copilot.svg"><link rel="preload" as="image" href="/logos/agents/opencode.svg"><link rel="preload" as="image" href="/logos/agents/grok.svg"><link rel="preload" as="image" href="/logos/agents/pi.svg"><div id="top" class="app-shell explorer-open "><a class="skip-link" href="#content">Skip to content</a><div class="exec-progress" aria-hidden="true"><div class="exec-progress-fill" style="transform:scaleX(0)"></div></div><aside class="ide-explorer  " aria-label="Workspace file tree navigation" data-cs-block="section-1"><div class="explorer-head"><span class="explorer-title">EXPLORER</span><button type="button" class="explorer-close" title="Toggle Explorer (⌘B)" aria-label="Toggle Explorer sidebar"><kbd>⌘B</kbd></button></div><div class="explorer-root"><span class="explorer-chevron" aria-hidden="true">▾</span><strong>ninku-workspace</strong><span class="explorer-branch">main</span></div><nav class="explorer-tree" aria-label="Landing page sections"><div class="tree-folder open has-active"><button type="button" class="tree-folder-btn" aria-expanded="true"><span class="tree-caret" aria-hidden="true">▾</span><span class="tree-folder-name">workflow<!-- -->/</span></button><ul class="tree-files"><li class="active"><a href="#top" aria-current="location"><span class="tree-dot tone-green" aria-hidden="true"></span><span class="tree-file">terminal.sh</span><span class="tree-ext" aria-hidden="true">sh</span></a></li></ul></div><div class="tree-folder open "><button type="button" class="tree-folder-btn" aria-expanded="true"><span class="tree-caret" aria-hidden="true">▾</span><span class="tree-folder-name">workspace<!-- -->/</span></button><ul class="tree-files"><li><a href="#workspace"><span class="tree-dot tone-purple" aria-hidden="true"></span><span class="tree-file">CodeFlow.kt</span><span class="tree-ext" aria-hidden="true">kt</span></a></li></ul></div><div class="tree-folder open "><button type="button" class="tree-folder-btn" aria-expanded="true"><span class="tree-caret" aria-hidden="true">▾</span><span class="tree-folder-name">benchmark<!-- -->/</span></button><ul class="tree-files"><li><a href="#compare"><span class="tree-dot tone-green" aria-hidden="true"></span><span class="tree-file">compare.go</span><span class="tree-ext" aria-hidden="true">go</span></a></li><li><a href="#local"><span class="tree-dot tone-yellow" aria-hidden="true"></span><span class="tree-file">local_first.py</span><span class="tree-ext" aria-hidden="true">py</span></a></li></ul></div><div class="tree-folder open "><button type="button" class="tree-folder-btn" aria-expanded="true"><span class="tree-caret" aria-hidden="true">▾</span><span class="tree-folder-name">company<!-- -->/</span></button><ul class="tree-files"><li><a href="#pricing"><span class="tree-dot tone-blue" aria-hidden="true"></span><span class="tree-file">Pricing.tsx</span><span class="tree-ext" aria-hidden="true">tsx</span></a></li><li><a href="#about"><span class="tree-dot tone-orange" aria-hidden="true"></span><span class="tree-file">About.swift</span><span class="tree-ext" aria-hidden="true">swift</span></a></li><li><a href="#faq"><span class="tree-dot tone-accent" aria-hidden="true"></span><span class="tree-file">FAQ.md</span><span class="tree-ext" aria-hidden="true">md</span></a></li></ul></div></nav><div class="explorer-foot"><button type="button" class="explorer-search"><span>Quick open…</span><kbd>⌘K</kbd></button><div class="explorer-meta"><span class="explorer-live" aria-hidden="true"></span><span>Local-first · <!-- -->0<!-- -->%</span></div></div></aside><header class="masthead" data-cs-block="section-2"><div class="wrap masthead-inner"><div class="masthead-primary"><button type="button" class="nav-sidebar-btn" aria-pressed="true" aria-label="Toggle workspace file tree (⌘B)" title="Toggle Explorer (⌘B)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"></rect><path d="M7.5 3.5v13"></path></svg></button><a class="brand" href="/#top" aria-label="Ninku home"><img src="/mark.svg" width="34" height="34" alt="">ninku</a><nav class="masthead-links" aria-label="Main navigation"><a href="/#workflow-stage">Workflow</a><a href="/#workspace">Workspace</a><a href="/#compare">Compare</a><a href="/#pricing">Pricing</a><a href="/#about">About</a></nav></div><div class="masthead-actions"><button type="button" class="nav-cmdk" aria-label="Open command palette"><span>Jump</span><kbd>⌘K</kbd></button><a class="nav-download" href="/assets/desktop/1.0.26/wtfcode-1.0.26-macos-aarch64.dmg" download=""><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Download</a></div></div></header><main id="content" class="ide-canvas"><section class="hero-band" aria-labelledby="headline" data-cs-block="section-3"><div class="hero-spotlight" aria-hidden="true"></div><div class="hero wrap"><div class="hero-copy"><a class="hero-chip" href="#manifesto">ninku.dev · The Human IDE <span aria-hidden="true">→</span></a><h1 id="headline" class="hero-title"><span class="hero-line"><span>Navigate every stack.</span></span><span class="hero-line hero-line-2"><em>In one window.</em></span></h1><p class="intro">Generate code with any AI agent in your terminal. Then navigate, diff, and run every stack in one native IDE.</p><div class="hero-actions"><div class="get"><a class="get-button" href="/assets/desktop/1.0.26/wtfcode-1.0.26-macos-aarch64.dmg" download="" title="Apple silicon · macOS 12+"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Download for Mac</a><span class="get-meta">Apple silicon · macOS 12+</span></div><a class="ghost-link hero-manifesto-link" href="#about">Read the manifesto <span aria-hidden="true">→</span></a></div></div><div id="workflow-stage" class="wf-shell"><div class="wf-switch-wrap"><div class="wf-switch" role="tablist" aria-label="Compare IDEs on the generated changes"><button type="button" role="tab" id="wf-tab-ninku" aria-selected="true" aria-controls="wf-panel" class="wf-switch-btn is-ninku"><span class="wf-switch-dot" aria-hidden="true"></span><strong>Ninku</strong><small>1 window · 248 MB</small></button><button type="button" role="tab" id="wf-tab-today" aria-selected="false" aria-controls="wf-panel" class="wf-switch-btn is-today"><span class="wf-switch-dot" aria-hidden="true"></span><strong>Today</strong><small>4 IDEs · 11.2 GB</small></button></div></div><div class="wf-layered"><div id="wf-panel" role="tabpanel" aria-labelledby="wf-tab-ninku" class="wf-stage wf-act-ninku"><div class="wf-menubar good"><span class="wf-menubar-left"><span class="wf-status-dot good" aria-hidden="true"></span><span>Ninku · <!-- -->polyglot-shop</span></span><span class="shot-tabs" role="group" aria-label="Ninku demo chapter"><button type="button" aria-pressed="true">Full flow</button><button type="button" aria-pressed="false">Navigate</button><button type="button" aria-pressed="false">Diff</button><button type="button" aria-pressed="false">Superlog</button></span><span class="wf-menubar-right"><span class="wf-ram-good">248<!-- --> MB</span></span></div><div class="wf-ninku-frame"><div class="clip" data-state="idle"><video src="/demos/navigation-flow.mp4?v=retina-20261206b" poster="/demos/navigation-flow.jpg?v=retina-20261206b" muted="" loop="" controls="" playsinline="" preload="none" width="1920" height="1080" aria-label="Navigate Kotlin, Go, React, and Swift, diff side by side, and run everything in Superlog."><a href="/demos/navigation-flow.mp4?v=retina-20261206b">Open the recording</a></video><span class="clip-loading" aria-hidden="true"></span></div></div><div class="wf-foot"><p>Navigate Kotlin, Go, React, and Swift, diff side by side, and run everything in Superlog.</p><button type="button" class="wf-replay-btn">Compare with Today <span aria-hidden="true">→</span></button></div></div><aside class="wf-term-pip" aria-label="Step 1: Your terminal AI agent editing across stacks"><div class="wf-term-head"><div class="wf-term-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="wf-agent-tabs" role="tablist" aria-label="Choose terminal AI agent"><button type="button" role="tab" aria-selected="true"><img src="/logos/claude.svg" alt="" width="12" height="12"><span>Claude</span></button><button type="button" role="tab" aria-selected="false"><img src="/logos/codex.svg" alt="" width="12" height="12"><span>Codex</span></button><button type="button" role="tab" aria-selected="false"><img src="/logos/agents/antigravity.svg" alt="" width="12" height="12"><span>Agy</span></button></div><button type="button" class="wf-pip-close" aria-label="Hide terminal preview" title="Hide terminal">×</button></div><div class="wf-term-screen" aria-label="Terminal session with Claude Code"><div class="tui tui-claude"><div class="tui-claude-head"><svg class="tui-clawd" viewBox="0 0 11 7" width="26" height="16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="7" height="1" fill="#d97757"></rect><rect x="2" y="1" width="1" height="2" fill="#d97757"></rect><rect x="4" y="1" width="3" height="2" fill="#d97757"></rect><rect x="8" y="1" width="1" height="2" fill="#d97757"></rect><rect x="0" y="2" width="2" height="1" fill="#d97757"></rect><rect x="9" y="2" width="2" height="1" fill="#d97757"></rect><rect x="2" y="3" width="7" height="2" fill="#d97757"></rect><rect x="2" y="5" width="1" height="2" fill="#d97757"></rect><rect x="4" y="5" width="1" height="2" fill="#d97757"></rect><rect x="6" y="5" width="1" height="2" fill="#d97757"></rect><rect x="8" y="5" width="1" height="2" fill="#d97757"></rect></svg><div class="tui-meta"><p><strong>Claude Code</strong> <span>v2.1.337 · ~/polyglot-shop</span></p><p><span>Opus 4.6 · high effort</span></p></div></div><div class="tui-body"><p class="tui-user-row" style="--i:0"><span class="tui-glyph">❯</span><span>Add a $50 promo cap across Kotlin, React &amp; Swift.</span></p><div class="tui-tool" style="--i:1"><p><span class="tui-dot-ok">●</span> <strong>Update</strong>(<em>Pricing.kt</em>, <em>CheckoutService.kt</em>, +2)</p><p class="tui-sub"><span>⎿</span> Applied $50 cap across 3 stacks</p></div></div><div class="tui-claude-foot" aria-hidden="true"><div class="tui-claude-input"><span class="tui-glyph">❯</span><span class="tui-block-cur">T</span><span class="tui-dim">ry "refactor CheckoutService.kt"</span></div><p class="tui-claude-status"><span class="tui-bypass">▸▸ bypass permissions on</span><span class="tui-dim"> (shift+tab)</span></p></div></div></div><div class="wf-pip-sync" aria-hidden="true"><span class="wf-pip-sync-dot"></span><span>Synced live to <!-- -->Ninku</span><span class="wf-pip-sync-arrow">→</span></div></aside></div></div></div></section><section class="wrap proof" aria-label="Engineers and compatible agents" data-cs-block="section-4"><div class="builders"><h2>Used by engineers at</h2><ul class="builder-tiles"><li style="--i:0">Google</li><li style="--i:1">Microsoft</li><li style="--i:2">Uber</li><li style="--i:3">Amazon</li><li style="--i:4">Bird</li><li style="--i:5">Okta</li><li style="--i:6">ZipRecruiter</li></ul></div><div class="proof-row"><div class="proof-label"><h2>View &amp; navigate code from</h2><p>any terminal agent editing across your stacks</p></div><div class="marquee"><div class="marquee-track reverse"><ul class="agent-list"><li><span class="agent-mark" aria-hidden="true"><img src="/logos/claude.svg" alt="" width="18" height="18"></span>Claude Code</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/codex.svg" alt="" width="18" height="18"></span>Codex</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/antigravity.svg" alt="" width="18" height="18"></span>Antigravity</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/cursor-agent.svg" alt="" width="18" height="18"></span>Cursor Agent</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/copilot.svg" alt="" width="18" height="18"></span>GitHub Copilot</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/opencode.svg" alt="" width="18" height="18"></span>OpenCode</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/grok.svg" alt="" width="18" height="18"></span>Grok</li></ul><ul class="agent-list" aria-hidden="true"><li><span class="agent-mark" aria-hidden="true"><img src="/logos/claude.svg" alt="" width="18" height="18"></span>Claude Code</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/codex.svg" alt="" width="18" height="18"></span>Codex</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/antigravity.svg" alt="" width="18" height="18"></span>Antigravity</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/cursor-agent.svg" alt="" width="18" height="18"></span>Cursor Agent</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/copilot.svg" alt="" width="18" height="18"></span>GitHub Copilot</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/opencode.svg" alt="" width="18" height="18"></span>OpenCode</li><li><span class="agent-mark" aria-hidden="true"><img src="/logos/agents/grok.svg" alt="" width="18" height="18"></span>Grok</li></ul></div></div></div></section><section id="workspace" class="wrap pillar workspace-section" aria-labelledby="workspace-title" data-cs-block="section-5"><div class="section-head pillar-head workspace-head-tight"><span class="kicker">01 · View · Navigate · Diff · Run</span><h2 id="workspace-title">Every IDE collapses into <em>one native workspace.</em></h2><p class="section-lead">Browse every language with native Tree-sitter parsers, trace visual call flows, and run every service together in one window.</p></div><div class="fanin fanin-calm fanin-quad" style="--pull:0.000"><ul class="fanin-ides" aria-label="IDEs replaced by one Ninku window"><li style="--offset:-2;--i:0" title="IntelliJ IDEA (JVM · Web · Backend)"><span class="ide-mark ide-ij" aria-hidden="true"><i style="--logo:url('/logos/ides/intellijidea.svg')"></i></span><span class="ide-name">IntelliJ IDEA</span><span class="ide-sub">JVM · Web · Backend</span></li><li style="--offset:-1;--i:1" title="Android Studio (Android · Kotlin)"><span class="ide-mark ide-as" aria-hidden="true"><i style="--logo:url('/logos/ides/androidstudio.svg')"></i></span><span class="ide-name">Android Studio</span><span class="ide-sub">Android · Kotlin</span></li><li style="--offset:0;--i:2" title="Xcode (Swift · iOS)"><span class="ide-mark ide-xc" aria-hidden="true"><i style="--logo:url('/logos/ides/xcode.svg')"></i></span><span class="ide-name">Xcode</span><span class="ide-sub">Swift · iOS</span></li><li style="--offset:1;--i:3" title="VS Code (Extensions)"><span class="ide-mark ide-vs" aria-hidden="true"><i style="--logo:url('/logos/ides/vscode.svg')"></i></span><span class="ide-name">VS Code</span><span class="ide-sub">Extensions</span></li><li style="--offset:2;--i:4" title="Zed (Fast editing)"><span class="ide-mark ide-zd" aria-hidden="true"><i style="--logo:url('/logos/ides/zed.svg')"></i></span><span class="ide-name">Zed</span><span class="ide-sub">Fast editing</span></li></ul><p class="fanin-also" aria-hidden="true">+ PyCharm · RustRover · CLion · WebStorm</p><svg class="fanin-lines" viewBox="0 0 1000 92" preserveAspectRatio="none" aria-hidden="true"><g><path class="fanin-line" d="M100 0C100 46 500 46 500 92"></path><path class="fanin-pulse p0" d="M100 0C100 46 500 46 500 92" pathLength="1"></path></g><g><path class="fanin-line" d="M300 0C300 46 500 46 500 92"></path><path class="fanin-pulse p1" d="M300 0C300 46 500 46 500 92" pathLength="1"></path></g><g><path class="fanin-line" d="M500 0C500 46 500 46 500 92"></path><path class="fanin-pulse p2" d="M500 0C500 46 500 46 500 92" pathLength="1"></path></g><g><path class="fanin-line" d="M700 0C700 46 500 46 500 92"></path><path class="fanin-pulse p3" d="M700 0C700 46 500 46 500 92" pathLength="1"></path></g><g><path class="fanin-line" d="M900 0C900 46 500 46 500 92"></path><path class="fanin-pulse p4" d="M900 0C900 46 500 46 500 92" pathLength="1"></path></g><circle class="fanin-core-pulse" cx="500" cy="90" r="4.5"></circle></svg><figure id="workspace-demo" class="fanin-window"><div class="window-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>Ninku · <!-- -->Code flow · Pricing.kt → Money.kt</span><span class="shot-tabs" role="group" aria-label="Workspace demo"><button type="button" aria-pressed="true">Code flow</button><button type="button" aria-pressed="false">Monorepo &amp; Live wire</button><button type="button" aria-pressed="false">Read mode</button></span></div><div class="stage-swap"><div class="clip" data-state="idle"><video src="/demos/flow.mp4?v=retina-20261206b" poster="/demos/flow.jpg?v=retina-20261206b" muted="" loop="" controls="" playsinline="" preload="none" width="1920" height="1080" aria-label="Trace call paths and argument flow visually instead of juggling files and mental call stacks."><a href="/demos/flow.mp4?v=retina-20261206b">Open the recording</a></video><span class="clip-loading" aria-hidden="true"></span></div></div><figcaption>Trace call paths and argument flow visually instead of juggling files and mental call stacks.</figcaption></figure></div><div class="support-strip"><div class="support-strip-head"><div class="chip-switch" role="group" aria-label="Supported technologies"><button type="button" aria-pressed="true">29 languages</button><button type="button" aria-pressed="false">30+ build systems</button></div><button type="button" class="support-expand" aria-expanded="false">View all<!-- --> <span aria-hidden="true">↓</span></button></div><div class="marquee"><div class="marquee-track"><ul class="support-marquee support-text-only"><li>Kotlin</li><li>Java</li><li>Rust</li><li>Go</li><li>Swift</li><li>TypeScript</li><li>JavaScript</li><li>Python</li><li>C++</li><li>C</li><li>C#</li><li>Objective-C</li><li>Scala</li><li>Ruby</li><li>PHP</li><li>Dart</li><li>Lua</li><li>R</li><li>Julia</li><li>Groovy</li><li>Shell</li><li>SQL</li><li>Vue</li><li>Svelte</li><li>HTML</li><li>CSS</li><li>SCSS</li><li>YAML</li><li>JSON</li></ul><ul class="support-marquee support-text-only" aria-hidden="true"><li>Kotlin</li><li>Java</li><li>Rust</li><li>Go</li><li>Swift</li><li>TypeScript</li><li>JavaScript</li><li>Python</li><li>C++</li><li>C</li><li>C#</li><li>Objective-C</li><li>Scala</li><li>Ruby</li><li>PHP</li><li>Dart</li><li>Lua</li><li>R</li><li>Julia</li><li>Groovy</li><li>Shell</li><li>SQL</li><li>Vue</li><li>Svelte</li><li>HTML</li><li>CSS</li><li>SCSS</li><li>YAML</li><li>JSON</li></ul></div></div></div></section><section id="compare" class="wrap compare" aria-labelledby="compare-title" data-cs-block="section-6"><div class="section-head"><span class="kicker">02 · How it compares</span><h2 id="compare-title">Every stack. <em>One native speed.</em></h2><p class="section-lead">IntelliJ-grade navigation across every stack, without an Electron shell.</p></div><div class="calc-shell" aria-label="Interactive IDE memory and window calculator"><div class="calc-top"><div><span class="kicker">Interactive stack receipt</span><h3>Pick the stacks you actually ship.</h3></div><div class="calc-pills" role="group" aria-label="Select your engineering stacks"><button type="button" aria-pressed="true"><span class="calc-dot ide-ij" aria-hidden="true"></span><span>Kotlin / Java</span></button><button type="button" aria-pressed="true"><span class="calc-dot ide-vs" aria-hidden="true"></span><span>React / TypeScript</span></button><button type="button" aria-pressed="true"><span class="calc-dot ide-xc" aria-hidden="true"></span><span>Swift / iOS</span></button><button type="button" aria-pressed="false"><span class="calc-dot ide-as" aria-hidden="true"></span><span>Android</span></button><button type="button" aria-pressed="false"><span class="calc-dot ide-pc" aria-hidden="true"></span><span>Python</span></button><button type="button" aria-pressed="false"><span class="calc-dot ide-zd" aria-hidden="true"></span><span>Rust</span></button><button type="button" aria-pressed="false"><span class="calc-dot ide-vs" aria-hidden="true"></span><span>Go</span></button><button type="button" aria-pressed="false"><span class="calc-dot ide-cl" aria-hidden="true"></span><span>C / C++</span></button></div></div><div class="calc-grid"><div class="calc-card calc-today"><div class="calc-card-head"><span class="calc-badge bad">Today</span><strong>3<!-- --> separate IDEs</strong></div><div class="calc-metric"><span class="calc-num bad">10.6<!-- --> <small>GB RAM</small></span><span class="calc-sub">Split logs · <!-- -->3<!-- --> indexers · <!-- -->3<!-- --> windows</span></div><div class="calc-bar-track" aria-hidden="true"><div class="calc-bar-fill bad" style="width:88.33333333333333%"></div></div><ul class="calc-ide-stack" aria-label="IDEs required today"><li><span class="wf-ide-badge ide-ij" aria-hidden="true"><i style="--logo:url('/logos/ides/intellijidea.svg')"></i></span><span>IntelliJ IDEA</span><small>3.8<!-- --> GB</small></li><li><span class="wf-ide-badge ide-vs" aria-hidden="true"><i style="--logo:url('/logos/ides/vscode.svg')"></i></span><span>VS Code / Zed</span><small>1.9<!-- --> GB</small></li><li><span class="wf-ide-badge ide-xc" aria-hidden="true"><i style="--logo:url('/logos/ides/xcode.svg')"></i></span><span>Xcode</span><small>4.9<!-- --> GB</small></li></ul></div><div class="calc-vs" aria-hidden="true"><span>→</span><small>-<!-- -->98<!-- -->% RAM</small></div><div class="calc-card calc-ninku"><div class="calc-card-head"><span class="calc-badge good">With Ninku</span><strong>1 native window</strong></div><div class="calc-metric"><span class="calc-num good">248<!-- --> <small>MB RAM</small></span><span class="calc-sub">1 Tree-sitter index · Unified Superlog · 0 Electron</span></div><div class="calc-bar-track" aria-hidden="true"><div class="calc-bar-fill good" style="width:4%"></div></div><div class="calc-unified-row"><img src="/mark.svg" width="24" height="24" alt=""><div><strong>Ninku Workspace</strong><small>Kotlin / Java · React / TypeScript · Swift / iOS</small></div></div></div></div></div><div class="compare-scroll" role="region" aria-labelledby="compare-title" tabindex="0"><table><thead><tr><th scope="col">Capability</th><th scope="col" class="ours">Ninku</th><th scope="col">IntelliJ</th><th scope="col">VS Code</th><th scope="col">Cursor</th><th scope="col">Windsurf</th></tr></thead><tbody><tr><th scope="row">Cross-stack navigation</th><td class="ours"><span aria-hidden="true">✓</span> <!-- -->One workspace for Swift, Kotlin, Go, React &amp; more</td><td class="strong">One IDE per stack</td><td>Extensions per language</td><td>VS Code extensions</td><td>VS Code extensions</td></tr><tr><th scope="row">View diffs across stacks</th><td class="ours"><span aria-hidden="true">✓</span> <!-- -->Unified &amp; side-by-side Git diff right beside your code</td><td class="strong">Per-IDE Git diff</td><td>Source Control diff</td><td>Inline agent diff</td><td>Source Control diff</td></tr><tr><th scope="row">Unified Superlog &amp; run</th><td class="ours"><span aria-hidden="true">✓</span> <!-- -->Run backend, web &amp; mobile together · jump log → source</td><td>Open PyCharm, WebStorm &amp; Xcode</td><td>Tasks &amp; external Xcode</td><td>Tasks &amp; terminals</td><td>Tasks</td></tr><tr><th scope="row">Architecture</th><td class="ours"><span aria-hidden="true">✓</span> <!-- -->Built from scratch (Rust + Kotlin)</td><td class="strong">Custom JVM platform</td><td>Electron</td><td>VS Code fork</td><td>VS Code fork</td></tr><tr><th scope="row">AI philosophy</th><td class="ours"><span aria-hidden="true">✓</span> <!-- -->Optional, works completely offline</td><td>Optional AI assistant</td><td>Optional Copilot</td><td>Agent first</td><td>Agent first</td></tr></tbody></table></div></section><section id="local" class="wrap spread" aria-labelledby="local-title" data-cs-block="section-7"><aside class="margin-note"><span class="kicker">03 · Local first</span><span>Built from scratch</span></aside><div class="section-body"><div class="local-head"><h2 id="local-title">Fast, local, and <em>yours.</em></h2><a class="trust-badge" href="mailto:hello@c0x12c.com?subject=Ninku%20SOC%202%20report"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 2.5 4 5.6v6.1c0 4.7 3.3 8.6 8 9.8 4.7-1.2 8-5.1 8-9.8V5.6L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.5"></path><path d="m8.4 12.1 2.5 2.5 4.8-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><strong>SOC 2 Type I</strong><small>Request the report</small></span></a></div><ul class="pillars"><li><span class="kicker">Local</span><h3>Code never leaves your Mac.</h3><p>Index, search, call graphs, and history stay on disk. We never see your repo.</p></li><li><span class="kicker">Native</span><h3>Fast from cold start.</h3><p>A 743 file repo indexes in 3.3s. Diffs and symbol jumps answer from memory.</p></li><li><span class="kicker">Independent</span><h3>No AI lock in.</h3><p>All core IDE features work offline. Plug in your existing AI or local models whenever they help.</p></li></ul><div class="assistants"><p>Bring the AI you already use, or none at all:</p><div class="assistant-group"><span class="assistant-kind">Your sign-in</span><ul><li><img src="/logos/claude.svg" alt="" width="20" height="20">Claude Code</li><li><img src="/logos/codex.svg" alt="" width="20" height="20">Codex</li><li><img src="/logos/agents/antigravity.svg" alt="" width="20" height="20">Antigravity</li><li><img src="/logos/agents/copilot.svg" alt="" width="20" height="20">GitHub Copilot</li><li><img src="/logos/agents/cursor-agent.svg" alt="" width="20" height="20">Cursor</li><li><img src="/logos/agents/grok.svg" alt="" width="20" height="20">Grok</li><li><img src="/logos/agents/opencode.svg" alt="" width="20" height="20">OpenCode</li><li><span class="assistant-initial" aria-hidden="true">Q</span>Qwen Code</li><li><span class="assistant-initial" aria-hidden="true">G</span>Goose</li><li><img src="/logos/agents/pi.svg" alt="" width="20" height="20">Pi</li></ul></div><div class="assistant-group"><span class="assistant-kind">Local models</span><ul><li><span class="assistant-initial" aria-hidden="true">O</span>Ollama</li><li><span class="assistant-initial" aria-hidden="true">L</span>LM Studio</li></ul></div></div><div class="stack-inline"><span class="kicker">Built with proven, deterministic tech</span><ul class="stack"><li><img src="/logos/stack/rust.svg" alt="" width="36" height="36" loading="lazy" decoding="async"><span>Rust</span></li><li><img src="/logos/stack/tauri.svg" alt="" width="36" height="36" loading="lazy" decoding="async"><span>Tauri</span></li><li><img src="/logos/stack/kotlin.svg" alt="" width="36" height="36" loading="lazy" decoding="async"><span>Kotlin</span></li><li><img src="/logos/stack/typescript.svg" alt="" width="36" height="36" loading="lazy" decoding="async"><span>TypeScript</span></li><li><img src="/logos/stack/treesitter.png" alt="" width="36" height="36" loading="lazy" decoding="async"><span>Tree-sitter</span></li><li><svg class="stack-glyph" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M7 5 3 12l4 7M17 5l4 7-4 7M9 10h6l-2-2m2 6H9l2 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>LSP</span></li><li><img src="/logos/stack/cplusplus.svg" alt="" width="36" height="36" loading="lazy" decoding="async"><span>C++</span></li><li><img src="/logos/stack/react.svg" alt="" width="36" height="36" loading="lazy" decoding="async"><span>React</span></li></ul></div></div></section><section id="pricing" class="wrap pricing-section" aria-labelledby="pricing-title" data-cs-block="section-8"><div class="section-head"><span class="kicker">04 · Pricing</span><h2 id="pricing-title">One IDE. <em>Zero token tax.</em></h2><p class="section-lead">Every feature included. Bring your own AI, or run completely offline.</p></div><div class="pricing-shell"><div class="plans"><div class="plan"><div class="plan-head"><span class="plan-name">monthly</span><p class="plan-price"><strong>$4.99</strong> / month</p><p class="plan-sub">Billed monthly · cancel anytime</p></div><ul class="plan-perks"><li><span aria-hidden="true">✓</span>All languages &amp; build systems</li><li><span aria-hidden="true">✓</span>Polyglot runner, Unified Superlog &amp; live debugger</li><li><span aria-hidden="true">✓</span>Side-by-side Git diff, Watch mode &amp; Code flow</li><li><span aria-hidden="true">✓</span>100% local · zero AI token markup</li></ul></div><div class="plan plan-best"><div class="plan-head"><span class="plan-name">yearly <em>save <!-- -->16%</em></span><p class="plan-price"><strong>$49.99</strong> / year</p><p class="plan-sub">$4.17<!-- --> / month · two months free</p></div><ul class="plan-perks"><li><span aria-hidden="true">✓</span>Everything in Monthly</li><li><span aria-hidden="true">✓</span>2 months free ($4.17/mo)</li><li><span aria-hidden="true">✓</span>Every macOS release included</li><li><span aria-hidden="true">✓</span>Direct human support</li></ul></div><div class="plan plan-team"><div class="plan-head"><span class="plan-name">team</span><p class="plan-price"><strong>Contact us</strong></p><p class="plan-sub">Bulk licenses for engineering teams</p></div><ul class="plan-perks"><li><span aria-hidden="true">✓</span>Everything in Yearly</li><li><span aria-hidden="true">✓</span>Buy licenses in bulk for your team</li><li><span aria-hidden="true">✓</span>Single invoice &amp; volume pricing</li><li><span aria-hidden="true">✓</span>SOC 2 report &amp; direct human support</li></ul><a class="ghost-link plan-action" href="mailto:hello@c0x12c.com?subject=Ninku%20Team%20plan">Contact us</a></div></div><div class="guarantee-banner" role="note"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.5 4 5.6v6.1c0 4.7 3.3 8.6 8 9.8 4.7-1.2 8-5.1 8-9.8V5.6L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.6"></path><path d="m8.6 12.1 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><strong>Full refund if you don’t love it.</strong><p>Try Ninku on your real codebase. If it’s not for you, email <a href="mailto:hello@c0x12c.com?subject=Ninku%20refund%20request">hello@c0x12c.com</a> for a full refund, no questions asked.</p></div></div><div class="pricing-cta"><div class="get"><a class="get-button" href="/assets/desktop/1.0.26/wtfcode-1.0.26-macos-aarch64.dmg" download="" title="Apple silicon · macOS 12+"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Download for Mac</a><span class="get-meta">Apple silicon · macOS 12+</span></div><p class="price-fine">Download for macOS · sign in with Google inside the app · cancel anytime.<!-- --> Already subscribed? <a href="https://api.wtfcode.dev/account">Manage billing</a>.</p></div></div></section><section id="about" class="manifesto-band " aria-labelledby="manifesto-title" data-cs-block="section-9"><span id="manifesto" class="anchor-offset" aria-hidden="true"></span><div class="wrap spread manifesto-spread"><aside class="margin-note manifesto-margin"><span class="kicker">05 · About</span><span class="margin-author">chan nguyen</span><span class="read-mode-pill" aria-hidden="true"><i></i>Read Mode</span><div class="about-team-corner" aria-label="Team"><ul class="team-avatars"><li><a href="https://www.linkedin.com/in/chan-nguyen-spartan" title="Chan · Chief IDE Architect" aria-label="Chan, Founder — Chief IDE Architect (LinkedIn)"><img class="ninja" src="/people/chan-ninja.webp" alt="" width="32" height="32" loading="lazy" decoding="async"><img class="photo" src="/people/chan-nguyen.jpg" alt="" width="32" height="32" loading="lazy" decoding="async"></a></li><li><a href="https://www.linkedin.com/in/nguy%E1%BB%85n-h%E1%BB%AFu-anh-%C4%91%E1%BA%A1i-48ba41127/" title="Dai · Syntax Tree Surgeon" aria-label="Dai, Engineer — Syntax Tree Surgeon (LinkedIn)"><img class="ninja" src="/people/dai-ninja.webp" alt="" width="32" height="32" loading="lazy" decoding="async"><img class="photo" src="/people/dai-nguyen.jpg" alt="" width="32" height="32" loading="lazy" decoding="async"></a></li><li><a href="https://www.linkedin.com/in/khoa-d-tran-1b2542103/" title="Ken · Code Visualizer" aria-label="Ken, Engineer — Code Visualizer (LinkedIn)"><img class="ninja" src="/people/ken-ninja.webp" alt="" width="32" height="32" loading="lazy" decoding="async"><img class="photo" src="/people/khoa-tran.jpg" alt="" width="32" height="32" loading="lazy" decoding="async"></a></li><li><a href="https://www.linkedin.com/in/khanh-ngc/" title="Kai · Tooling Ninja" aria-label="Kai, Engineer — Tooling Ninja (LinkedIn)"><img class="ninja" src="/people/kai-ninja.webp" alt="" width="32" height="32" loading="lazy" decoding="async"><img class="photo" src="/people/khanh.jpg" alt="" width="32" height="32" loading="lazy" decoding="async"></a></li><li><a href="https://www.linkedin.com/in/danny1708/" title="Danny · AI Ninja" aria-label="Danny, Engineer — AI Ninja (LinkedIn)"><img class="ninja" src="/people/danny-ninja.webp" alt="" width="32" height="32" loading="lazy" decoding="async"><img class="photo" src="/people/danny.jpg" alt="" width="32" height="32" loading="lazy" decoding="async"></a></li></ul><p class="team-corner-note">5 engineers at <a href="https://hirespartan.io/the-team/">c0x12c Inc.</a></p></div></aside><article class="letter"><h2 id="manifesto-title">why we built <em>the human ide.</em></h2><p><strong>there is no ai slop. only human slop.</strong> right now everyone is building agent swarms and software factories. i don’t care how good the models get, you still can’t let them think for you. when ai writes more code, we’re the ones who have to live with it.</p><p>you might think ai is great at crud. sure, until someone ignores the data model, misses an index, or messes up the access patterns and production goes down. if you never understood what got merged, good luck fixing it at 3 a.m.</p><p>good engineers don’t spend most of the day typing anyway. we spend it reading code, figuring out why something broke, and making sure changes are actually safe. this whole meat proxy thing where ai writes the pr, ai reviews it, and a human just hits approve has to stop. actually read your code.</p><figure class="accountability-photo"><img src="/art/computer-accountability.webp" width="1127" height="1061" loading="lazy" decoding="async" alt="A computer can never be held accountable. Therefore a computer must never make a management decision."><figcaption><a href="https://simonwillison.net/2025/Feb/3/a-computer-can-never-be-held-accountable/">ibm training slide, 1979</a></figcaption></figure><p>i’ve used intellij forever. it kept getting slower, and every new editor is just a vs code fork with another chat box glued to the side. so we built <strong>ninku.dev</strong> from scratch. it’s not built around agents. it’s built around real parsers and tools that let you read, run, and trace a codebase without guessing.</p><p>writing code got cheap. understanding it didn’t. <strong>ai writes. humans engineer.</strong></p><div class="signature-row"><div class="signature-wrap"><p class="signature">chan</p><svg class="sig-underline" viewBox="0 0 120 14" width="120" height="14" aria-hidden="true"><path d="M2 10 Q42 2 118 7" pathLength="1"></path></svg></div><p class="about-colophon">Built by <a href="https://hirespartan.io/the-team/">c0x12c Inc.</a> · <a href="/privacy.html">Privacy</a> · <a href="mailto:hello@c0x12c.com">hello@c0x12c.com</a></p></div></article></div></section><section id="faq" class="wrap spread" aria-labelledby="faq-title" data-cs-block="section-10"><aside class="margin-note"><span class="kicker">06 · FAQ</span><span>Quick answers</span></aside><div class="section-body faq"><h2 id="faq-title">Before you install.</h2><details><summary>Is Ninku a VS Code fork?</summary><p>No. Ninku is built from scratch with Rust, Tauri, Kotlin, C++, React, Tree-sitter, and native LSPs. No Electron and no VS Code.</p></details><details><summary>Why isn’t Ninku built around agents?</summary><p>You already have great coding agents. What’s missing is a fast IDE built to read, navigate, diff, and run the code they write across every stack.</p></details><details id="local-first"><summary>Where does my code go?</summary><p>Nowhere. Indexing, search, call graphs, and diffs stay on your Mac. Optional AI queries go straight to your chosen provider or local model. <a href="mailto:hello@c0x12c.com?subject=Ninku%20SOC%202%20report">Request SOC 2 report</a> · <a href="/privacy.html">Privacy</a>.</p></details><details><summary>Which build systems and languages work?</summary><p>Bazel, Buck2, Cargo, Gradle, Maven, CMake, Make, Ninja, Meson, sbt, SwiftPM, Xcode, Go, uv, Poetry, npm, pnpm, and more, so you can navigate and run backend, web, and iOS mobile in one workspace.</p></details><details id="ai-tools"><summary>Do I need an AI subscription to use Ninku?</summary><p>No. Navigation, build tools, runners, Unified Superlog, debugger, and diffs all work offline without a model. Connect Claude Code, Codex, Copilot, Cursor, Ollama, or LM Studio whenever you want AI help.</p></details><details><summary>Why not open source?</summary><p>We don’t believe in hype and we want to focus on the best IDE experience for engineers.</p></details></div></section><section id="download" class="wrap closing" aria-labelledby="closing-title" data-cs-block="section-11"><div class="illustration"><img src="/art/on-call.webp" width="900" height="900" loading="lazy" decoding="async" alt="An engraved terminal, keyboard and coffee mug."></div><div><h2 id="closing-title">AI writes.<em>Humans engineer.</em></h2><p>Try Ninku on macOS. Index in seconds. Navigate every stack in one window.</p><div class="hero-actions"><div class="get"><a class="get-button" href="/assets/desktop/1.0.26/wtfcode-1.0.26-macos-aarch64.dmg" download="" title="Apple silicon · macOS 12+"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Download for Mac</a><span class="get-meta">Apple silicon · macOS 12+</span></div><a class="ghost-link" href="mailto:hello@c0x12c.com">Send feedback</a></div></div></section></main><div class="ide-canvas"><footer class="site-footer" data-cs-block="section-12"><div class="wrap"><div class="footer-grid"><div class="footer-about"><a class="brand" href="/#top" aria-label="Ninku home"><img src="/mark.svg" width="34" height="34" alt="">ninku</a><p>The Human IDE. AI writes. Humans engineer.</p></div><nav aria-label="Product"><h2>Product</h2><ul><li><a href="/download.html">Download</a></li><li><a href="/#workflow-stage">Workflow</a></li><li><a href="/#workspace">Workspace</a></li><li><a href="/#compare">Compare</a></li><li><a href="/#pricing">Pricing</a></li></ul></nav><nav aria-label="Company"><h2>Company</h2><ul><li><a href="/#about">About &amp; Manifesto</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/privacy.html">Privacy</a></li><li><a href="/terms.html">Terms</a></li><li><a href="mailto:hello@c0x12c.com?subject=Ninku%20SOC%202%20report">SOC 2 report</a></li><li><a href="mailto:hello@c0x12c.com">Write to us</a></li></ul></nav></div><div class="footer-nav"><span>© c0x12c Inc. · ninku.dev</span><span>Local first. Your code stays on your machine.</span></div></div></footer></div><aside class="ide-dock" aria-label="Workspace theme and quick navigation" data-cs-block="section-13"><div class="sb-themes" role="group" aria-label="Preview Ninku color themes"><button type="button" class="sb-theme-btn" aria-pressed="true" title="Switch to Sumi theme"><span class="sb-swatch" style="--sw:#ff6e63;--sw-bg:#0c0c10" aria-hidden="true"></span><span class="sb-theme-name">Sumi</span></button><button type="button" class="sb-theme-btn" aria-pressed="false" title="Switch to Volcanic theme"><span class="sb-swatch" style="--sw:#f5a63b;--sw-bg:#100d0b" aria-hidden="true"></span><span class="sb-theme-name">Volcanic</span></button><button type="button" class="sb-theme-btn" aria-pressed="false" title="Switch to Jade theme"><span class="sb-swatch" style="--sw:#3ee8b0;--sw-bg:#08100e" aria-hidden="true"></span><span class="sb-theme-name">Jade</span></button><button type="button" class="sb-theme-btn" aria-pressed="false" title="Switch to Acid theme"><span class="sb-swatch" style="--sw:#c7f754;--sw-bg:#0b0c0b" aria-hidden="true"></span><span class="sb-theme-name">Acid</span></button><button type="button" class="sb-theme-btn" aria-pressed="false" title="Switch to Light theme"><span class="sb-swatch" style="--sw:#0071e3;--sw-bg:#ffffff" aria-hidden="true"></span><span class="sb-theme-name">Light</span></button></div><span class="dock-sep" aria-hidden="true"></span><button type="button" class="sb-cmdk" aria-label="Open command palette"><kbd>⌘K</kbd></button></aside></div></div>
+  
+
+<script id="capture-studio-selection-script">
+(() => {
+
+const CS_SKIP = new Set(["script","style","link","meta","noscript","template"]);
+const CS_WRAPPER = new Set(["div","span"]);
+const CS_DESCENDABLE = new Set(["div","span","main","article"]);
+const CS_LANDMARK = new Set(["header","footer","nav","aside","form"]);
+const CS_HIDDEN_CLASS = new RegExp("(?:^|\\s)(?:sr-only|visually-hidden|screen-reader-text|skip-link)(?:[\\s-]|$)");
+const CS_MEDIA = "img, svg, video, canvas, iframe, picture";
+const CS_OVERLAY = new RegExp("(?:^|[\\s_-])(?:modal|dialog|popup|popover|drawer|overlay|lightbox|paywall|ng-hide)(?:$|[\\s_-])", "i");
+function csCustomLandmark(tag) { return /(?:^|-)(?:header|footer|nav|navbar)$/.test(tag); }
+
+const CS_HTML_TAGS = new Set("a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track u ul var video wbr svg math center font marquee".split(" "));
+function csCustom(tag) { return Boolean(tag) && (String(tag).includes("-") || !CS_HTML_TAGS.has(String(tag))); }
+function csWrapperTag(tag) { return CS_WRAPPER.has(tag) || csCustom(tag); }
+function csDescendableTag(tag) { return CS_DESCENDABLE.has(tag) || csCustom(tag); }
+
+function csTag(el) {
+  return String(el && el.tagName || "").toLowerCase();
+}
+
+function csSquash(value) {
+  return String(value == null ? "" : value).replace(/\s+/g, " ").trim();
+}
+
+function csChildren(el) {
+  if (!el) return [];
+  return [...el.children].filter((child) => !CS_SKIP.has(csTag(child)));
+}
+
+function csShouldExpand(el) {
+  const tag = csTag(el);
+  if (tag === "main") return true;
+  if (csWrapperTag(tag)) return !!el.querySelector("main, footer");
+  return false;
+}
+
+function csDescend(el) {
+  let current = el;
+  for (let depth = 0; depth < 6; depth += 1) {
+    const children = csChildren(current).filter(csIsContentBlock);
+    if (children.length !== 1) break;
+    if (!csDescendableTag(csTag(children[0]))) break;
+    current = children[0];
+  }
+  return current;
+}
+
+function csContentRoot() {
+  let current = document.body;
+  for (let depth = 0; depth < 6; depth += 1) {
+    const children = csChildren(current);
+    if (children.length !== 1) break;
+    if (!csWrapperTag(csTag(children[0]))) break;
+    current = children[0];
+  }
+  return current;
+}
+
+function csIsContentBlock(el) {
+  const tag = csTag(el);
+  if (CS_LANDMARK.has(tag)) return true;
+  if (CS_HIDDEN_CLASS.test(el.getAttribute("class") || "")) return false;
+  return Boolean(csSquash(el.textContent)) || Boolean(el.querySelector(CS_MEDIA));
+}
+
+function csSoleContentWrapper(blocks) {
+  const content = blocks.filter((node) => csIsContentBlock(node) && !CS_LANDMARK.has(csTag(node)) && !csCustomLandmark(csTag(node)) && !node.hasAttribute("hidden")
+    && !CS_OVERLAY.test(csTag(node) + " " + (node.getAttribute("class") || "")) && node.getAttribute("role") !== "dialog");
+  let wrapper = content.length === 1 ? content[0] : null;
+  if (!wrapper && content.length > 1) {
+    const sizes = content.map((node) => csSquash(node.textContent).length);
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    const largest = sizes.indexOf(Math.max(...sizes));
+    if (sizes[largest] >= 1500 && sizes[largest] >= total * 0.8) wrapper = content[largest];
+  }
+  if (!wrapper || !csDescendableTag(csTag(wrapper))) return null;
+  const children = csChildren(csDescend(wrapper)).filter(csIsContentBlock);
+  return children.length >= 2 ? wrapper : null;
+}
+
+function csBlocks() {
+  if (!document.body) return [];
+  let blocks = csChildren(csContentRoot());
+
+  for (let pass = 0; pass < 6; pass += 1) {
+    const sole = csSoleContentWrapper(blocks);
+    let expanded = false;
+    blocks = blocks.flatMap((node) => {
+      if (node !== sole && !csShouldExpand(node)) return [node];
+      const children = csChildren(csDescend(node));
+      if (!children.length) return [node];
+      expanded = true;
+      return children;
+    });
+    if (!expanded) break;
+  }
+
+  return blocks.filter(csIsContentBlock);
+}
+
+function csShape(el) {
+  return csTag(el) + "|" + csSquash(el.getAttribute("class"));
+}
+
+function csSignature(el) {
+  return csTag(el) + "|" + csSquash(el.getAttribute("class")) + "|" + csSquash(el.textContent).replace(/\d+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
+  const droppedIds = new Set([]);
+  const droppedIndexes = new Set([]);
+  const droppedSignatures = new Set([]);
+  const droppedShapes = new Set([]);
+  const totalBlocks = 13;
+  const offsetStyle = document.createElement("style");
+  offsetStyle.id = "capture-studio-offset";
+  const basePadding = new Map();
+  let collapsed = [];
+  let scheduled = false;
+
+  let changed = false;
+  const isHidden = (node) => node.getAttribute("data-capture-studio-hidden") === "true";
+  function setFlag(node, attribute, on) {
+    if (on === (node.getAttribute(attribute) === "true")) return;
+    if (on) node.setAttribute(attribute, "true");
+    else node.removeAttribute(attribute);
+    changed = true;
+  }
+
+  // A framework re-render drops our stamps. Hide only what can be positively
+  // recognised as removed: a block that reappears is a small annoyance, a page
+  // that vanishes is not.
+  function isDropped(node, index, byPosition) {
+    const id = node.getAttribute("data-cs-block");
+    if (id) return droppedIds.has(id);
+    if (byPosition) return droppedIndexes.has(index);
+    return droppedSignatures.has(csSignature(node)) || droppedShapes.has(csShape(node));
+  }
+
+  // Removing the first block under a pinned header would slide the next one
+  // underneath it, so give that block room.
+  const isPinned = (node) => {
+    const position = getComputedStyle(node).position;
+    return position === "fixed" || position === "sticky";
+  };
+  function offsetUnderPinnedHeader(blocks) {
+    const visible = blocks.filter((node) => !isHidden(node));
+    const pinned = visible.filter((node) => isPinned(node) && node.getBoundingClientRect().top <= 4);
+    const first = visible.find((node) => !pinned.includes(node));
+    // Only when the block that used to sit under the header was removed;
+    // a hero designed to run beneath a transparent header stays as it is.
+    const originalFirst = blocks.find((node) => !isPinned(node));
+    let css = "";
+    if (pinned.length && first && first !== originalFirst) {
+      const height = Math.round(Math.max(...pinned.map((node) => node.getBoundingClientRect().height)));
+      if (height > 0) {
+        const key = first.getAttribute("data-cs-block") || csSignature(first);
+        if (!basePadding.has(key)) {
+          offsetStyle.disabled = true;
+          basePadding.set(key, getComputedStyle(first).paddingTop || "0px");
+          offsetStyle.disabled = false;
+        }
+        setFlag(first, "data-cs-first", true);
+        css = '[data-cs-first="true"]{padding-top:calc(' + basePadding.get(key) + ' + ' + height + 'px)!important;scroll-margin-top:' + height + 'px}';
+      }
+    }
+    for (const node of document.querySelectorAll('[data-cs-first="true"]')) if (node !== first) setFlag(node, "data-cs-first", false);
+    if (offsetStyle.textContent !== css) offsetStyle.textContent = css;
+    if (!offsetStyle.isConnected && document.head) document.head.appendChild(offsetStyle);
+  }
+
+  function applySelection() {
+    scheduled = false;
+    // Wrappers collapsed last time are re-evaluated from scratch, so one bad
+    // moment during hydration can never hide the page for good.
+    const previouslyCollapsed = collapsed;
+    collapsed = [];
+    for (const node of previouslyCollapsed) node.removeAttribute("data-capture-studio-hidden");
+
+    const blocks = csBlocks();
+    if (!blocks.length) return;
+    const byPosition = blocks.length === totalBlocks;
+    const parents = new Set();
+    blocks.forEach((node, index) => {
+      setFlag(node, "data-capture-studio-hidden", isDropped(node, index, byPosition));
+      if (node.parentElement) parents.add(node.parentElement);
+    });
+
+    // A wrapper holding nothing but removed blocks collapses too, for as long
+    // as that stays true.
+    for (const parent of parents) {
+      let node = parent;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const children = [...node.children].filter((child) => !CS_SKIP.has(csTag(child)));
+        if (!children.length || children.some((child) => !isHidden(child))) break;
+        node.setAttribute("data-capture-studio-hidden", "true");
+        collapsed.push(node);
+        node = node.parentElement;
+      }
+    }
+    if (collapsed.length !== previouslyCollapsed.length || collapsed.some((node, index) => node !== previouslyCollapsed[index])) changed = true;
+    offsetUnderPinnedHeader(blocks);
+    // Scroll-linked libraries (GSAP ScrollTrigger, Lenis, Framer) cache section
+    // positions; tell them the layout moved, but only when it really did.
+    if (changed) {
+      changed = false;
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
+    }
+  }
+
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(applySelection);
+  }
+
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applySelection, { once: true });
+  else applySelection();
+  window.addEventListener("load", applySelection, { once: true });
+})();
+</script></body></html>

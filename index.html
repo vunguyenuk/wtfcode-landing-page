@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="media/wtfcode-logo-violet.png">
+<title>WTFCode · Story: ninja đột nhập · scroll prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#040607; --surface:#0a1214; --surface-2:#0f1c1f;
+    --line:rgba(234,252,255,.10); --line-strong:rgba(234,252,255,.18);
+    --text:#eafcff; --muted:#7fb3bd; --dim:rgba(234,252,255,.45);
+    --a:#6e6cff; --a-hi:#9796ff; --b:#a78bfa; --b-hi:#c4b5fd;
+    --bug:#ff5a5f; --fixed:#4ade80;
+    --sans:"Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --mono:"Geist Mono","Commit Mono", ui-monospace, Menlo, monospace;
+    --wrap:1200px; --pad:40px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad);position:relative;z-index:1}
+  .mono{font-family:var(--mono)}
+  .label{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .hl{color:var(--a-hi)}
+  h1,h2,h3{font-weight:500;margin:0;letter-spacing:-.02em}
+  h2{font-size:clamp(28px,3.2vw,40px);line-height:1.1}
+  p{margin:0}
+  .btn{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--sans);padding:12px 16px;border-radius:8px;border:1px solid transparent;white-space:nowrap}
+  .btn.primary{background:var(--a-hi);color:#04110f}
+  .btn.ghost{border-color:var(--line-strong);color:var(--text)}
+  .btn:focus-visible,.feat button:focus-visible,.tabs button:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:20;background:rgba(4,6,7,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{font:600 16px var(--sans);letter-spacing:-.01em;display:flex;gap:8px;align-items:center}
+  .logo img{border-radius:6px;display:block}
+  .links{display:flex;gap:28px}
+  .links a{font:13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .links a:hover{color:var(--text)}
+  .navr{display:flex;gap:8px}
+  .navr .btn{padding:9px 12px;font-size:13px}
+
+  /* hero */
+  .hero{position:relative;min-height:calc(100vh - 60px);display:grid;grid-template-columns:5fr 7fr;align-items:center;gap:24px}
+  .hero-copy{padding:72px 0}
+  .hero-copy .label{color:var(--a)}
+  h1{font-size:clamp(38px,5vw,64px);line-height:1.02;letter-spacing:-.035em;margin-top:18px;max-width:11ch}
+  .sub{margin-top:20px;max-width:40ch;font-size:17px;color:rgba(234,252,255,.78)}
+  .ctas{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap}
+  .meta{margin-top:14px;font:12px var(--mono);color:var(--dim)}
+  .art{position:relative;height:min(760px,calc(100vh - 60px));margin-right:calc(-1 * var(--pad))}
+  .art canvas{position:absolute;inset:0;width:100%;height:100%}
+  .cap{position:absolute;font:12px/1.4 var(--mono);padding:8px 10px;border-radius:6px;max-width:250px;background:rgba(10,18,20,.92);border:1px solid var(--line-strong);color:var(--text);transition:opacity .3s}
+  .cap b{font-weight:500}
+  .cap .k{color:var(--bug)} .cap .ok{color:var(--fixed)}
+
+  /* trust strip */
+  .strip{margin:8px 0 0;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:22px 28px;display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center}
+  .tools-row{display:flex;gap:28px;flex-wrap:wrap;font:500 15px var(--sans);color:rgba(234,252,255,.55)}
+  .chips{display:flex;gap:6px}
+  .chip{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line-strong);border-radius:4px;padding:5px 8px;color:var(--muted)}
+
+  section.block{padding-top:128px}
+  .split{display:grid;grid-template-columns:4fr 8fr;gap:24px}
+
+  /* features */
+  .features{display:grid;grid-template-columns:5fr 7fr;gap:48px;margin-top:64px;align-items:start}
+  .feat{border-top:1px solid var(--line);position:relative}
+  .feat button{all:unset;cursor:pointer;display:block;width:100%;padding:22px 0}
+  .feat .bar{position:absolute;top:-1px;left:0;height:1px;width:0;background:var(--text)}
+  .feat .row{display:flex;gap:16px;align-items:baseline}
+  .feat .n{font:12px var(--mono);color:var(--dim);width:20px}
+  .feat h3{font-size:20px;color:var(--dim);transition:color .2s}
+  .feat p{margin:10px 0 0 36px;color:var(--muted);font-size:15px;max-width:44ch;display:none}
+  .feat[aria-current="true"] h3{color:var(--text)}
+  .feat[aria-current="true"] p{display:block}
+  .feat:last-child{border-bottom:1px solid var(--line)}
+  .panel{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-height:300px;overflow:hidden}
+  .panel .top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .dots{display:flex;gap:6px}.dots span{width:9px;height:9px;border-radius:50%;background:rgba(234,252,255,.14)}
+  .panel .body{padding:18px 18px 20px;font:13px/1.75 var(--mono)}
+  .ln{display:flex;gap:12px;opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s}
+  .ln.on{opacity:1;transform:none}
+  .ln .t{color:var(--dim);width:58px;flex:none}
+  .tag{font:11px var(--mono);padding:1px 6px;border-radius:3px;border:1px solid var(--line-strong);color:var(--muted)}
+  .tag.ai{color:var(--b-hi);border-color:rgba(167,139,250,.35)}
+  .tag.calc{color:var(--a-hi);border-color:rgba(151,150,255,.35)}
+  .tag.bad{color:var(--bug);border-color:rgba(255,90,95,.4)}
+  .tag.good{color:var(--fixed);border-color:rgba(74,222,128,.35)}
+  .bad-row{background:rgba(255,90,95,.08);margin:0 -18px;padding:0 18px}
+
+  /* code */
+  .codewrap{margin-top:64px;border-radius:16px;padding:40px;position:relative;overflow:hidden;border:1px solid var(--line);
+    background:radial-gradient(circle at 1px 1px, rgba(151,150,255,.14) 1px, transparent 1.4px) 0 0/14px 14px, var(--surface)}
+  .code{border:1px solid var(--line-strong);border-radius:12px;background:#06090a;overflow:hidden}
+  .tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line)}
+  .tabs button{all:unset;cursor:pointer;font:12px var(--mono);color:var(--dim);padding:12px 10px;border-bottom:1px solid transparent}
+  .tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--text)}
+  .cmd{display:flex;gap:12px;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);font:13px var(--mono)}
+  .cmd .p{color:var(--a)}
+  .cgrid{display:grid;grid-template-columns:1fr 300px}
+  pre{margin:0;padding:16px 0;font:13px/1.75 var(--mono);overflow:auto}
+  pre .l{display:block;padding:0 20px;white-space:pre}
+  pre .no{display:inline-block;width:28px;color:var(--dim)}
+  pre .del{background:rgba(255,90,95,.10);color:#ffb4b6}
+  pre .add{background:rgba(74,222,128,.07);color:#bbf7d0}
+  pre .kw{color:var(--b-hi)} pre .fn{color:var(--a-hi)} pre .cm{color:var(--dim)} pre .st{color:#e8d9a8} pre .hit{font-weight:400;color:#ffb4b6;background:rgba(255,90,95,.18);border-radius:3px;padding:0 2px}
+  .notes{border-left:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+  .note{font-size:13px;color:var(--muted)}
+  .note .tag{margin-right:6px}
+  .note p{margin-top:6px;color:rgba(234,252,255,.8)}
+  .tabpane[hidden]{display:none}
+
+  /* local-first */
+  .cols2{display:grid;grid-template-columns:1fr 1fr;margin-top:56px;border-top:1px solid var(--line)}
+  .cols2 > div{padding:24px 0}
+  .cols2 > div + div{border-left:1px solid var(--line);padding-left:32px}
+  .cols2 li{list-style:none;font-size:22px;letter-spacing:-.01em;padding:6px 0}
+  .cols2 ul{margin:16px 0 0;padding:0}
+  .cols2 .no li{color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(234,252,255,.25)}
+
+  /* final */
+  .final{margin-top:128px;border-top:1px solid var(--line);padding-top:96px;padding-bottom:120px;text-align:center}
+  .final h2{max-width:18ch;margin:0 auto}
+  .final .ctas{justify-content:center}
+  footer{border-top:1px solid var(--line);padding:24px 0;font:12px var(--mono);color:var(--dim)}
+  footer .wrap{display:block}
+
+
+  /* ---------- story (pinned scroll film) ---------- */
+  #story{position:relative;height:var(--story-h,1150vh)}
+  .stage{position:sticky;top:60px;height:calc(100vh - 60px);overflow:hidden}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%}
+  .s-hero{position:absolute;left:max(var(--pad),calc((100vw - var(--wrap))/2 + var(--pad)));top:50%;transform:translateY(-50%);max-width:520px;z-index:3;transition:opacity .25s}
+  .s-hero .label{color:var(--a)}
+  .s-hero{max-width:460px} .s-hero h1{font-size:clamp(38px,4.2vw,58px)}
+  .s-cap{position:absolute;left:max(var(--pad),calc((100vw - var(--wrap))/2 + var(--pad)));bottom:32px;z-index:4;max-width:460px;
+    font:13px/1.5 var(--mono);background:rgba(10,18,20,.92);border:1px solid var(--line-strong);border-radius:6px;padding:10px 12px;transition:opacity .2s}
+  .s-cap .ctr{display:block;color:var(--dim);font-size:11px;letter-spacing:.08em;margin-bottom:4px}
+  .s-cap .k{color:var(--bug)} .s-cap .ok{color:var(--fixed)} .s-cap .p{color:var(--a)}
+  .s-skip{position:absolute;right:max(var(--pad),calc((100vw - var(--wrap))/2 + var(--pad)));bottom:32px;z-index:4;font:12px var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:9px 12px;background:rgba(4,6,7,.7)}
+  .s-skip:hover{color:var(--text)}
+  .screen{position:absolute;z-index:3;left:50%;top:50%;width:min(1040px,82vw);height:min(600px,66vh);transform:translate(-50%,-52%);
+    border-radius:10px;background:#06090a;border:1px solid var(--line-strong);overflow:hidden;opacity:0;pointer-events:none;transition:opacity .25s;display:flex;flex-direction:column}
+  .screen.on{opacity:1;pointer-events:auto}
+  .screen .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--dim)}
+  .screen .bar .dots span{width:8px;height:8px}
+  .xgrid{display:grid;grid-template-columns:1.15fr 1fr;flex:1;min-height:0}
+  .xcode{padding:14px 0;font:13px/1.8 var(--mono);overflow:hidden}
+  .xcode .l{display:block;padding:0 16px;white-space:pre;opacity:.18;transition:opacity .2s,background .2s}
+  .xcode .l.on{opacity:1}
+  .xcode .l.cur{background:rgba(167,139,250,.10)}
+  .xcode .l.del.on{background:rgba(255,90,95,.12);color:#ffb4b6}
+  .xcode .no{display:inline-block;width:28px;color:var(--dim)}
+  .xcode .kw{color:var(--b-hi)} .xcode .fn{color:var(--a-hi)} .xcode .cm{color:var(--dim)}
+  .xnotes{border-left:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .xn{font-size:13px;color:rgba(234,252,255,.82);opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+  .xn.on{opacity:1;transform:none}
+  .xn .tag{margin-right:6px}
+  .xn small{display:block;color:var(--dim);font:11px var(--mono);margin-bottom:4px}
+  .final-grid{display:grid;grid-template-columns:1.6fr 1fr;flex:1;min-height:0}
+  #scrFinal{width:min(94vw,calc((100vh - 230px) * 16 / 9 + 300px));height:auto;transform:translate(-50%,-50%)}
+  #scrFinal .final-grid{grid-template-columns:minmax(0,1fr) 300px} #scrFinal .final-grid video{height:auto;aspect-ratio:16/9}
+  .final-grid video{width:100%;height:100%;object-fit:cover;object-position:left top;background:#000;display:block}
+  .sysmap{border-left:1px solid var(--line);padding:14px 16px;font:12px/1.6 var(--mono);display:flex;flex-direction:column;gap:6px}
+  .xcode .l.cur{box-shadow:inset 2px 0 0 var(--b)}
+  .xn.new::after{content:"▍";color:var(--b-hi);margin-left:2px;animation:blink .8s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .xbar{height:2px;background:var(--line);margin:0 16px 0}
+  .xbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a-hi),var(--b))}
+  .sysmap .node{position:relative;}
+  .sysmap .node.wait{opacity:.45}
+  .sysmap .node.slash::after{content:"";position:absolute;left:-8%;right:-8%;top:50%;height:2px;background:var(--a-hi);transform:rotate(-9deg);box-shadow:0 0 14px var(--a-hi)}
+  .sysmap .node{display:flex;justify-content:space-between;border:1px solid var(--line);border-radius:4px;padding:6px 8px;color:var(--muted)}
+  .sysmap .node.hot{border-color:rgba(255,90,95,.5);color:#ffb4b6}
+  .sysmap .node.fixed{border-color:rgba(74,222,128,.45);color:#bbf7d0}
+  .sysmap .arrow{color:var(--dim);padding-left:10px}
+  .sysmap .btn{margin-top:auto;justify-content:center}
+  .nojs-list{display:none}
+  /* ---------- the world: real UI moved by the story camera ---------- */
+  .stage #bgc{z-index:0} .stage #cv{z-index:2;pointer-events:none}
+  #world{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;z-index:1;pointer-events:none;font:18px/1 var(--mono);color:#d3e3e5}
+  #world .grp{position:absolute;inset:0;display:none} #world .grp.on{display:block}
+  #world .kw{color:var(--b-hi)} #world .fn{color:var(--a-hi)} #world .st{color:#e8d9a8} #world .cm{color:rgba(234,252,255,.42)} #world .dim{color:rgba(234,252,255,.5)}
+  #world .bad{background:rgba(255,90,95,.16);color:#ffb4b6} #world .p{color:var(--a)}
+  .win{position:absolute;background:#070c0d;border:2px solid rgba(234,252,255,.16);border-radius:14px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.55)}
+  .win .tb{height:44px;display:flex;align-items:center;gap:9px;padding:0 16px;background:#0b1416;border-bottom:2px solid rgba(234,252,255,.08);font-size:15px;color:rgba(234,252,255,.55)}
+  .win .tb i{width:12px;height:12px;border-radius:50%;background:rgba(234,252,255,.16)}
+  .win .tb .tt{margin-left:10px} .win .tb .tr{margin-left:auto} .win .tb em{font-style:normal;color:#ffb4b6}
+  /* editor */
+  .ide .side{position:absolute;left:0;top:44px;bottom:28px;width:230px;border-right:2px solid rgba(234,252,255,.08);padding:14px 0;font-size:16px;background:#080e0f}
+  .ide .sh{padding:0 18px 10px;color:rgba(234,252,255,.38);font-size:14px}
+  .ide .f{padding:0 18px 0 40px;line-height:31px;color:rgba(234,252,255,.6)} .ide .f.d{padding-left:18px;color:rgba(234,252,255,.4)}
+  .ide .f.on{background:rgba(234,252,255,.07);color:#eafcff} .ide .f b{float:right;font-weight:400;color:#e8c27a}
+  .ide .ed{position:absolute;left:230px;right:0;top:44px;bottom:28px}
+  .ide .tabs2{height:36px;display:flex;border-bottom:2px solid rgba(234,252,255,.08);font-size:15px}
+  .ide .tab{padding:0 18px;line-height:34px;color:rgba(234,252,255,.4);border-right:2px solid rgba(234,252,255,.06)} .ide .tab.on{color:#eafcff;background:#070c0d;box-shadow:inset 0 -2px 0 var(--text)}
+  .ide .code{padding-top:10px}
+  .ide .cl{height:32px;line-height:32px;white-space:pre;padding-right:12px}
+  .ide .cl .no{display:inline-block;width:52px;padding-right:18px;text-align:right;color:rgba(234,252,255,.3)}
+  .ide .cl .tx{display:inline-block;vertical-align:top;overflow:hidden;max-width:calc(var(--n,999) * 1ch);padding-left:8px;box-sizing:content-box}
+  .ide .cl.now .no{color:#eafcff}
+  .ide .cl.del{background:rgba(255,90,95,.16)} .ide .cl.del .no{color:#ff8a8d} .ide .cl.del .no::before{content:"−";float:left;margin-left:6px}
+  .ide .cl.del .tx,.ide .cl.del .tx *{color:#ffb4b6;text-decoration:line-through;text-decoration-color:rgba(255,180,182,.5)}
+  .car{display:none;width:10px;height:22px;vertical-align:-4px;background:#eafcff;margin-left:2px;animation:blink 1s steps(1) infinite}
+  .ide .cl.now .car,.car.on{display:inline-block}
+  .ide .sb{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:14px;background:#0b1416;border-top:2px solid rgba(234,252,255,.08);color:rgba(234,252,255,.6)}
+  /* system map */
+  .corr{position:absolute;border-top:2px dashed rgba(234,252,255,.12);border-bottom:2px dashed rgba(234,252,255,.12);background:rgba(234,252,255,.018)}
+  .corr span{position:absolute;right:16px;bottom:12px;font-size:15px;color:rgba(234,252,255,.32)}
+  .wlab{position:absolute;font-size:16px;color:rgba(234,252,255,.45);white-space:nowrap} .wlab b{font-weight:400;color:rgba(234,252,255,.75)}
+  .route{position:absolute;left:0;top:0;overflow:visible}
+  .cones{position:absolute;left:0;top:0;overflow:visible} .cones polygon{stroke:none}
+
+  .route polyline{fill:none;stroke:rgba(234,252,255,.2);stroke-width:4;stroke-dasharray:1 12;stroke-linecap:round} .route circle{fill:rgba(234,252,255,.7)}
+  .route circle{fill:#c3d2d4}
+  .mod{position:absolute;background:#081012;border:2px solid rgba(234,252,255,.14);border-radius:12px;overflow:hidden;transition:border-color .3s,box-shadow .3s}
+  .mod .mh{height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:16px;color:#eafcff;background:#0b1416;border-bottom:2px solid rgba(234,252,255,.08)}
+  .mod .lg{font-size:13px;padding:3px 7px;border-radius:5px;border:2px solid rgba(234,252,255,.16);color:rgba(234,252,255,.55)}
+  .mod .ck{margin-left:auto;color:var(--a-hi);opacity:0} .mod.vis .ck{opacity:1}
+  .mod.vis{border-color:rgba(151,150,255,.6);box-shadow:0 0 0 5px rgba(110,108,255,.10)}
+  .mod .mb{padding:14px 0} .mod .mb > div{padding:0 18px;line-height:36px;white-space:pre}
+  .mod .mb .bad{animation:pulse 1.4s ease-in-out infinite}
+  .mod .mf{position:absolute;left:18px;right:18px;bottom:16px;font-size:14px;color:rgba(234,252,255,.4)} .mod .mf.badf{color:#ff8a8d}
+  .mod.ctl .mb > div{line-height:40px}
+  @keyframes pulse{50%{background:rgba(255,90,95,.30)}}
+  /* control room */
+  .mon .lg2{padding:14px 16px;font-size:16px;line-height:30px;white-space:nowrap} .mon .lg2 > div:first-child{color:#eafcff}
+  .floor{position:absolute;background:rgba(234,252,255,.14)}
+  .door{position:absolute;border:4px solid rgba(234,252,255,.22);border-bottom:0} .door .dp{position:absolute;left:0;top:0;bottom:0;background:#121c1e;border-right:3px solid rgba(234,252,255,.2)}
+  .door .dl{position:absolute;left:-4px;top:-30px;font-size:15px;color:rgba(234,252,255,.45);white-space:nowrap}
+  .desk,.leg,.chair div,.lapb{position:absolute;background:#273335;border-radius:3px} .lapb{background:#8fa2a5}
+  .chair{transition:opacity .2s}
+  .lap{position:absolute;background:#070c0d;border:3px solid #8fa2a5;border-radius:6px 6px 0 0;overflow:hidden;padding:10px 12px;font-size:15px;line-height:24px;color:#eafcff}
+  .lap > div{visibility:hidden} .lap.txt > div:first-child{visibility:visible}
+  .cone{position:absolute;left:0;top:0}
+  /* terminal + keyboard */
+  .term .tl{position:absolute;left:48px;font-size:26px;line-height:32px;white-space:pre;color:#eafcff} .term .tl.o{font-size:21px;color:rgba(234,252,255,.6)}
+  .term .tl:not(.o){top:62px} .term #tO0{top:120px} .term #tO1{top:150px} .term #tO2{top:180px} .term #tO3{top:210px}
+  .term .tl.bad{background:none;color:#ff8a8d} .term .tl.ok{color:var(--a-hi)}
+  .term .car{height:26px}
+  .key{position:absolute;border:3px solid rgba(234,252,255,.16);border-radius:12px;background:#0b1214;display:flex;align-items:center;justify-content:center;font-size:24px;color:rgba(234,252,255,.55);box-shadow:0 6px 0 rgba(0,0,0,.5)}
+  .key.hot{background:rgba(167,139,250,.35);border-color:var(--b-hi);color:#fff;transform:translateY(4px);box-shadow:none}
+
+  .deck{position:absolute;border-radius:22px;background:linear-gradient(180deg,#1c2527,#141b1d);border:3px solid rgba(234,252,255,.12)}
+  .hinge{position:absolute;border-radius:6px;background:#2b3638}
+  .lidC{position:absolute;border-radius:22px;transform-origin:50% 0;background:linear-gradient(180deg,#6f7b7e 0%,#5c676a 55%,#4f5a5d 100%);border:3px solid #85918f;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+  .lidC .logo{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08)}
+  .term{transform-origin:50% 100%;background:#050909} .term > *:not(.tb){transition:opacity .15s} .term:not(.wake) > *:not(.tb){opacity:0} .term:not(.wake) .tb{opacity:.25}
+
+
+  /* scene 6: desk from straight above */
+  .td-floor{position:absolute;background:#0d1112;background-image:linear-gradient(rgba(234,252,255,.05) 2px,transparent 2px),linear-gradient(90deg,rgba(234,252,255,.05) 2px,transparent 2px);background-size:200px 200px}
+  .td-desk{position:absolute;border-radius:18px;background:#141b1d;background-image:repeating-linear-gradient(90deg,rgba(234,252,255,.018) 0 3px,transparent 3px 53px);box-shadow:0 0 0 4px rgba(234,252,255,.08),0 40px 80px rgba(0,0,0,.5)}
+  .td-paper{position:absolute;background:#d9d4c8;border-radius:6px;opacity:.85}
+  .td-book{position:absolute;background:#e07a5f;border-radius:10px} .td-book i{position:absolute;left:40px;top:40px;width:12px;height:200px;background:#f2e8d5;border-radius:6px;transform:rotate(20deg)}
+  .td-note{position:absolute;background:#2a8c8c;border-radius:8px;padding:30px} .td-note i{display:block;height:6px;margin:30px 20px;background:rgba(255,255,255,.35);border-radius:3px}
+  .td-mouse{position:absolute;background:#26292d;border-radius:46px;border:4px solid #3a3e44}
+  .td-mug{position:absolute;border-radius:50%;background:#e9e6df;box-shadow:0 10px 20px rgba(0,0,0,.4)} .td-mug::before{content:"";position:absolute;inset:22px;border-radius:50%;background:#2a1a10} .td-mug i{position:absolute;right:-42px;top:50px;width:60px;height:50px;border:14px solid #e9e6df;border-radius:0 30px 30px 0;border-left:0}
+  .td-phone{position:absolute;background:#121416;border-radius:22px;border:5px solid #34383d}
+  .td-sticky{position:absolute;background:#f5d76e;border-radius:4px} .td-sticky.b{background:#c4b5fd}
+  .td-hp{position:absolute;border-radius:50%;border:34px solid #e8e8e8;opacity:.9}
+  .td-plant{position:absolute;border-radius:50%;background:radial-gradient(circle,#4c7a3c 0 30%,#3c6a30 31% 55%,#2f5626 56% 70%,transparent 71%)}
+  .td-lap{position:absolute;perspective:2400px;perspective-origin:50% 0%}
+  .td-base{position:absolute;inset:0;border-radius:20px;background:linear-gradient(180deg,#8d969c,#737c82);border:3px solid #a7b0b5;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+  .td-track{position:absolute;left:190px;top:22px;width:180px;height:96px;border-radius:10px;background:rgba(0,0,0,.12);border:2px solid rgba(255,255,255,.18)}
+  .td-kb{position:absolute;left:23px;top:132px;width:514px;height:196px;border-radius:8px;background:#1b1f22;transform:rotate(180deg)}
+  .tk{width:38px;height:44px;border-width:2px;border-radius:6px;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.5)} .tk.hot{transform:translateY(2px)}
+  .td-lid{position:absolute;inset:0;transform-origin:50% 100%;transform-style:preserve-3d}
+  .td-out,.td-in{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .td-out{background:linear-gradient(180deg,#b3bbc0 0%,#98a1a6 60%,#8a9398 100%);border:3px solid #c5cdd1;box-shadow:inset 0 -10px 20px rgba(0,0,0,.12)}
+  .td-out .logo{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:3px solid rgba(255,255,255,.5)}
+  .td-in{transform:rotateX(180deg);background:#16191b;border:3px solid #5d666b;padding:14px}
+  .td-scr{position:relative;height:100%;background:#050909;border-radius:6px;overflow:hidden;opacity:.15;transition:opacity .3s}
+  .td-lid.wake .td-scr{opacity:1}
+  .td-scr .tb{font-size:11px} .td-scr .tl{position:relative;left:0;margin:10px 14px 0;font-size:16px;line-height:22px;white-space:pre-wrap;color:#eafcff}
+  .td-scr .tl.o{font-size:12px;margin-top:4px;color:rgba(234,252,255,.6)} .td-scr .tl.bad{color:#ff8a8d} .td-scr .tl.ok{color:var(--a-hi)}
+  .td-scr .rq{font-size:12px;padding:1px 6px;border-radius:4px;border:1px solid rgba(151,150,255,.4);color:var(--a-hi)}
+  .td-scr .car{height:16px}
+  .td-scr video{display:block;width:100%;height:100%;object-fit:cover;object-position:left top}
+  .scr-vid{flex:1;min-height:0;width:100%;object-fit:contain;background:#000;display:block}
+  .win.wm video,.win.mon video{display:block;width:100%;height:auto;background:#000}
+  .win.wm .tb,.win.mon .tb{background:#0e0e10;border-bottom-color:rgba(255,255,255,.08)}
+  .l19{position:absolute;border:3px solid #ff5a5f;border-radius:6px;background:rgba(255,90,95,.12);opacity:0;transition:opacity .2s}
+  .l19.on{opacity:1} .l19 span{position:absolute;right:calc(100% + 96px);top:50%;transform:translateY(-50%);width:max-content;max-width:180px;text-align:right;font-size:14px;line-height:18px;padding:4px 8px;border-radius:5px;background:#3a1416;color:#ffb4b6}   /* sits in the empty file-tree column, never on code */
+  /* isometric corner-shop */
+  .iso .face{position:absolute;left:0;top:0;transform-origin:0 0}
+  /* lit like a render: one soft light from above and behind the viewer's left. Top faces catch it, screen faces get some, right sides sit in shadow */
+  .iso .top{background:linear-gradient(160deg,#141d20 0%,#1c272b 55%,#243236 100%);border:1px solid rgba(234,252,255,.1);border-bottom-color:rgba(234,252,255,.5);border-right-color:rgba(234,252,255,.26);box-shadow:inset 0 -18px 30px -18px rgba(234,252,255,.12);display:flex;align-items:center;justify-content:center}
+  .iso .top b{font-weight:500;font-size:26px;color:rgba(234,252,255,.5);text-shadow:0 1px 0 rgba(0,0,0,.6)}
+  .iso .side{background:linear-gradient(180deg,rgba(234,252,255,.05),rgba(0,0,0,.35)),repeating-linear-gradient(0deg,#090f11 0 26px,#0c1416 26px 28px);border:1px solid rgba(234,252,255,.06);border-top-color:rgba(234,252,255,.26);border-left-color:rgba(234,252,255,.18)}
+  .iso .front{background:#0a1113;border:1px solid rgba(234,252,255,.14);border-top-color:rgba(234,252,255,.5);padding:0;overflow:hidden;transition:border-color .3s;box-shadow:0 0 46px rgba(150,200,210,.09)}
+  .iso .front::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(234,252,255,.06),transparent 26%,transparent 80%,rgba(0,0,0,.12))}   /* glass: a little sky at the top, falling off toward the floor */
+  .iso .front .mh{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px;color:#eafcff;background:#0b1416;border-bottom:1px solid rgba(234,252,255,.1)}
+  .iso .front .lg{font-size:11px;padding:1px 5px;border-radius:4px;border:1px solid rgba(234,252,255,.2);color:rgba(234,252,255,.55)}
+  .iso .front .ck{margin-left:auto;color:var(--a-hi);opacity:0}
+  .iso .front .shot{position:absolute;left:0;right:0;top:30px;bottom:0;background:#111}
+  .iso .front .shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+  .iso .front .ml.bad{position:absolute;left:0;right:0;top:36.4%;height:6.6%;background:rgba(255,90,95,.16);box-shadow:inset 3px 0 0 #ff5a5f, 0 0 0 1px rgba(255,90,95,.55);animation:pulse 1.4s ease-in-out infinite}
+  .iso .blk.vis .front{border-color:rgba(151,150,255,.7)} .iso .blk.vis .ck{opacity:1}
+  .iso .blk.ctl .front{background:#0d1517}
+  .isofloor{position:absolute;left:0;top:0;overflow:visible} .isofloor polygon.fl0{fill:rgba(234,252,255,.025);stroke:rgba(234,252,255,.1);stroke-width:2;stroke-dasharray:6 8} .isofloor .shd{fill:#000;opacity:.55} .isofloor .ao{fill:#000;opacity:.7} .isofloor .spill{opacity:.5}
+  .term .rq{font-size:20px;padding:2px 10px;border-radius:6px;border:2px solid rgba(151,150,255,.4);color:var(--a-hi);vertical-align:3px}
+  /* laptop in the close-up */
+  .face .fl{height:58px;line-height:58px;padding:0 16px 0 0;font-size:20px;white-space:pre} .face .fl .no{display:inline-block;width:62px;padding-right:20px;text-align:right;color:rgba(234,252,255,.3)}
+  .face .fl.now{background:rgba(167,139,250,.12);box-shadow:inset 4px 0 0 var(--b)}
+  .face .fl.del,.face .fl.del *{color:#ffb4b6} .face .fl.del{background:rgba(255,90,95,.16);text-decoration:line-through;text-decoration-color:rgba(255,180,182,.5)}
+  .face.fv .fvw{position:relative;height:calc(100% - 44px);overflow:hidden;background:#1a1c1c} .face.fv .fvw img{position:absolute;max-width:none;height:auto}
+  .face.fv .fl{position:absolute;left:0;right:0;padding:0} .face.fv .fl.del{text-decoration:none;background:rgba(255,90,95,.14);box-shadow:inset 4px 0 0 #ff5a5f}
+  .face{padding-top:6px} .face .tb{margin-top:-6px;margin-bottom:10px}
+  @media (prefers-reduced-motion:reduce){ .car,.mod .mb .bad{animation:none} }
+
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  @media (pointer:coarse){ .btn,.s-skip{min-height:44px;display:inline-flex;align-items:center} }
+  @media (max-width:900px){
+    .s-hero{left:var(--pad);right:var(--pad);top:28px;transform:none}
+    .s-cap{left:var(--pad);right:var(--pad);bottom:20px;max-width:none}
+    .s-skip{bottom:auto;top:12px;right:var(--pad)}
+    .screen{width:calc(100vw - 24px);height:62vh}
+    .xgrid,.final-grid{grid-template-columns:1fr}
+    .xnotes,.sysmap{border-left:0;border-top:1px solid var(--line)}
+    .xnotes{max-height:42%;overflow:auto}
+    .sysmap .arrow,.sysmap .label{display:none}
+    .sysmap{gap:6px;padding:10px 12px}
+    .final-grid video{height:auto;aspect-ratio:16/9}
+  }
+
+  /* mockup-only switcher */
+
+  @media (max-width:900px){
+    :root{--pad:20px}
+    .links{display:none}
+    .hero{grid-template-columns:1fr;min-height:auto}
+    .hero-copy{padding:48px 0 0}
+    .art{height:440px;margin:0 calc(-1 * var(--pad))}
+    .strip{grid-template-columns:1fr;gap:16px}
+    .split,.features,.cgrid,.cols2{grid-template-columns:1fr}
+    .notes{border-left:0;border-top:1px solid var(--line)}
+    .cols2 > div + div{border-left:0;padding-left:0;border-top:1px solid var(--line)}
+    .codewrap{padding:14px}
+    .cmd .label{display:none}
+    section.block{padding-top:88px}
+  }
+  @media (prefers-reduced-motion:reduce){ .ln{transition:none} html{scroll-behavior:auto} }
+
+  /* ---------- post-film sections (agentmail / runner / bem patterns) ---------- */
+  .logos{padding-top:96px}
+  .logos .row1{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:center;padding:22px 0;border-top:1px solid var(--line)}
+  .logos .row1:last-child{border-bottom:1px solid var(--line)}
+  .logos .names{display:flex;flex-wrap:wrap;gap:12px 36px;font:500 18px var(--sans);color:rgba(234,252,255,.5);letter-spacing:-.01em}
+  .logos .names.ag span{font:13px var(--mono);color:var(--muted);border:1px solid var(--line-strong);border-radius:6px;padding:6px 10px}
+  .logos .names.ag{gap:8px}
+  .sub2{margin-top:16px;color:var(--muted);max-width:60ch;font-size:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .grid3 > div{padding:28px 26px 30px;background:var(--surface)}
+  .grid3 > div + div{border-left:1px solid var(--line)}
+  .grid3 .label{color:var(--a)}
+  .grid3 h3{font-size:20px;margin-top:14px;letter-spacing:-.015em}
+  .grid3 p{margin-top:10px;color:var(--muted);font-size:15px}
+  .grid3 .ev{margin-top:18px;font:12px/1.7 var(--mono);color:rgba(234,252,255,.7);border-top:1px dashed var(--line-strong);padding-top:14px}
+  .ev .x{color:var(--bug)} .ev .ok{color:var(--fixed)} .ev .q{color:var(--b-hi)}
+  .once{margin-top:24px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .once .hd{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .once .hd h3{font-size:18px}
+  .once .hd p{color:var(--muted);font-size:14px;max-width:52ch}
+  .once .r{display:grid;grid-template-columns:120px 1fr 260px;gap:20px;padding:16px 24px;font:13px/1.6 var(--mono);align-items:center}
+  .once .r + .r{border-top:1px solid var(--line)}
+  .once .r .k{color:var(--dim);text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+  .once .r .v{color:rgba(234,252,255,.85)}
+  .once .r .res.x{color:#ff8a8d} .once .r .res.ok{color:var(--fixed)}
+  .once .r.best{background:rgba(74,222,128,.04)}
+  /* browse */
+  .langs{display:flex;flex-wrap:wrap;gap:6px;margin-top:28px}
+  .browse{display:grid;grid-template-columns:1fr 1fr;margin-top:40px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#06090a}
+  .browse .src{border-right:1px solid var(--line)}
+  .browse .src .top,.browse .out .top{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--dim)}
+  .cl{all:unset;display:block;width:100%;box-sizing:border-box;cursor:pointer;padding:0 16px;font:13px/2 var(--mono);white-space:pre;color:rgba(234,252,255,.85)}
+  .cl .no{display:inline-block;width:28px;color:var(--dim)}
+  .cl:hover{background:rgba(234,252,255,.04)}
+  .cl[aria-pressed="true"]{background:rgba(167,139,250,.12);box-shadow:inset 3px 0 0 var(--b)}
+  .cl:focus-visible{outline:2px solid var(--a-hi);outline-offset:-2px}
+  .browse .src .body{padding:14px 0}
+  .browse .out .body{padding:20px 22px}
+  .browse .out .q{font:12px var(--mono);color:var(--dim)}
+  .browse .out .a{margin-top:10px;font-size:16px;line-height:1.6;color:rgba(234,252,255,.88)}
+  .browse .out .src2{margin-top:16px;display:flex;gap:6px;flex-wrap:wrap}
+  .browse .foot{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 16px;font:12px var(--mono);color:var(--dim)}
+  /* AI chips */
+  .aiwrap{margin-top:24px;border:1px solid var(--line);border-radius:14px;padding:22px 24px;display:grid;grid-template-columns:220px 1fr;gap:12px 24px;align-items:start}
+  .aiwrap .label{padding-top:6px}
+  .aiwrap .chips{flex-wrap:wrap}
+  .aiwrap p{grid-column:2;color:var(--muted);font-size:14px;max-width:70ch}
+  /* security grid */
+  .sec6{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .sec6 > div{padding:26px 24px 28px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .sec6 .ic{font:12px var(--mono);color:var(--a)}
+  .sec6 h3{font-size:18px;margin-top:12px}
+  .sec6 p{margin-top:8px;color:var(--muted);font-size:14px}
+  .sec6 a{color:var(--a-hi)}
+  /* get started */
+  .start{display:grid;grid-template-columns:5fr 7fr;gap:48px;margin-top:56px;align-items:start}
+  .steps{list-style:none;margin:0;padding:0;counter-reset:s}
+  .steps li{counter-increment:s;border-top:1px solid var(--line);padding:20px 0 20px 44px;position:relative}
+  .steps li:last-child{border-bottom:1px solid var(--line)}
+  .steps li::before{content:"0" counter(s);position:absolute;left:0;top:22px;font:12px var(--mono);color:var(--dim)}
+  .steps h3{font-size:18px} .steps p{margin-top:6px;color:var(--muted);font-size:15px}
+  .tw{border:1px solid var(--line-strong);border-radius:12px;background:#06090a;overflow:hidden}
+  .tw .top{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--dim)}
+  .tw pre{padding:18px 0}
+  .tw .l .p{color:var(--a)} .tw .l .o{color:var(--dim)} .tw .l .w{color:var(--b-hi)}
+  /* pricing + team */
+  .price{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:16px;margin-top:56px}
+  .plan{border:1px solid var(--line);border-radius:14px;padding:26px;background:var(--surface)}
+  .plan .amt{font-size:40px;letter-spacing:-.03em;margin-top:14px} .plan .amt small{font-size:15px;color:var(--dim);letter-spacing:0}
+  .plan p{margin-top:10px;color:var(--muted);font-size:15px}
+  .plan.dl{background:transparent;display:flex;flex-direction:column;gap:12px;justify-content:center}
+  .plan.dl .btn{align-self:flex-start}
+  .plan .save{font:11px var(--mono);color:var(--a-hi);border:1px solid rgba(151,150,255,.35);border-radius:4px;padding:2px 6px;margin-left:8px;vertical-align:4px}
+  .letter{display:grid;grid-template-columns:4fr 8fr;gap:24px;margin-top:96px;padding-top:40px;border-top:1px solid var(--line)}
+  .letter blockquote{margin:0;font-size:20px;line-height:1.55;color:rgba(234,252,255,.85);max-width:48ch}
+  .letter blockquote p + p{margin-top:14px}
+  .letter cite{display:block;margin-top:16px;font:13px var(--mono);font-style:normal;color:var(--dim)}
+  .team{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:40px;border-top:1px solid var(--line)}
+  .team > div{padding:18px 16px 18px 0} .team b{font-weight:500;display:block} .team span{font:12px var(--mono);color:var(--dim)}
+  /* faq */
+  .faq{margin-top:48px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:22px 0;font-size:19px;letter-spacing:-.01em}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";font:18px var(--mono);color:var(--dim)}
+  .faq details[open] summary::after{content:"−"}
+  .faq summary:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+  .faq .ans{padding:0 0 24px;color:var(--muted);max-width:72ch;font-size:16px}
+  .faq .split{grid-template-columns:4fr 8fr}
+  footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px;padding:40px 0 32px}
+  footer .cols b{display:block;font-weight:500;color:var(--text);margin-bottom:10px;font-family:var(--sans);font-size:14px}
+  footer .cols a{display:block;padding:3px 0}
+  footer .cols p{max-width:34ch;font-family:var(--sans);font-size:14px;color:var(--muted)}
+  footer .base{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:20px}
+  @media (max-width:900px){
+    .logos .row1,.aiwrap,.letter,.start,.faq .split{grid-template-columns:1fr}
+    .aiwrap p{grid-column:1}
+    .grid3,.sec6,.price,.browse{grid-template-columns:1fr}
+    .grid3 > div + div{border-left:0;border-top:1px solid var(--line)}
+    .browse .src{border-right:0;border-bottom:1px solid var(--line)}
+    .cl{font-size:12px;white-space:pre-wrap;padding-left:44px;text-indent:-28px}
+    .once .r{grid-template-columns:1fr;gap:4px}
+    .once .hd{flex-direction:column}
+    .team{grid-template-columns:1fr 1fr}
+    footer .cols{grid-template-columns:1fr 1fr}
+    .letter blockquote{font-size:17px}
+  }
+
+  .logos .names.ag span{border:0;padding:0;font-size:14px;color:rgba(234,252,255,.62)}
+  .logos .names.ag{gap:10px 28px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:64px;border-top:1px solid var(--line);padding-top:32px}
+  .stats .big{font-size:72px;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+  .stats .big small{font:14px var(--mono);letter-spacing:0;color:var(--dim);margin-left:8px}
+  .stats h3{font-size:18px;margin-top:22px} .stats p{margin-top:8px;color:var(--muted);font-size:15px;max-width:34ch}
+  .once .r .res.x{color:var(--dim)}
+  .sec6 h3{margin-top:0}
+  @media (max-width:900px){
+    .stats{grid-template-columns:1fr;gap:36px} .stats .big{font-size:56px}
+    .cl{white-space:pre-wrap;padding-left:44px;text-indent:0;position:relative;font-size:12px}
+    .cl .no{position:absolute;left:12px}
+    .tw pre .l{white-space:pre-wrap;padding-left:20px}
+    .tw .top{flex-direction:column;gap:2px}
+  }
+
+  /* director's cut + missions */
+  .chapters{display:grid;grid-template-columns:repeat(3,1fr);margin-top:48px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .chapters a{display:grid;grid-template-columns:32px 1fr;gap:2px 8px;padding:22px 22px 24px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:background .2s}
+  .chapters a:hover{background:var(--surface)}
+  .chapters a:focus-visible{outline:2px solid var(--a-hi);outline-offset:-2px}
+  .chapters .n{font:12px var(--mono);color:var(--dim);grid-row:span 2;padding-top:4px}
+  .chapters b{font-weight:500;font-size:18px;letter-spacing:-.01em}
+  .chapters a > span:last-child{color:var(--muted);font-size:14px}
+  .mhead{display:grid;grid-template-columns:72px 1fr;gap:16px;align-items:center}
+  .mhead .nb{width:56px;height:56px;border-radius:14px}
+  .mhead h2{margin-top:8px}
+  .bounce{display:grid;grid-template-columns:7fr 5fr;gap:32px;margin-top:48px;align-items:start}
+  .tw .l.bugl{color:#ff8a8d}
+  .tw pre .del{background:rgba(255,90,95,.10);color:#ffb4b6} .tw pre .add{background:rgba(74,222,128,.07);color:#bbf7d0}
+  .tw pre .no{display:inline-block;width:28px;color:var(--dim)}
+  .path{list-style:none;margin:0;padding:0;counter-reset:p;border-left:1px solid var(--line-strong)}
+  .path li{position:relative;padding:0 0 18px 22px;counter-increment:p}
+  .path li::before{content:"";position:absolute;left:-4px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--line-strong)}
+  .path .s{display:block;font-size:15px;color:rgba(234,252,255,.85)}
+  .path code{display:inline-block;margin-top:6px;font:12px var(--mono);color:var(--a-hi)}
+  .path .at{margin-left:10px;font:11px var(--mono);color:var(--dim)}
+  .path li.hot::before{background:var(--bug)} .path li.hot .s{color:#ffb4b6} .path li.hot code{color:#ff8a8d}
+  .verdict{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--surface)}
+  .verdict p{margin-top:10px;color:rgba(234,252,255,.88)}
+  .zoo{display:grid;grid-template-columns:7fr 5fr;gap:32px;margin-top:40px;align-items:stretch}
+  .zlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .zlist li{padding:16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .zlist b{display:block;font-weight:500;font-size:15px;color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(234,252,255,.25)}
+  .zlist span{font:11px var(--mono);color:var(--dim)}
+  .zone{border:1px solid rgba(151,150,255,.35);border-radius:14px;padding:22px 24px;background:var(--surface);display:flex;flex-direction:column;justify-content:center}
+  .zone p{margin-top:10px;color:rgba(234,252,255,.85);font-size:15px}
+  .tth{font-size:24px;margin-top:72px}
+  .tblw{margin-top:28px;overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+  .tblw:focus-visible{outline:2px solid var(--a-hi)}
+  .cmp{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+  .cmp th,.cmp td{text-align:left;vertical-align:top;padding:14px 16px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:400}
+  .cmp thead th{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .cmp tbody th{color:rgba(234,252,255,.88);width:200px}
+  .cmp .us{background:rgba(151,150,255,.05);color:rgba(234,252,255,.9)} .cmp thead .us{color:var(--a-hi)}
+  .cmp b{font-weight:500;color:var(--text)}
+  .cmp tr:last-child th,.cmp tr:last-child td{border-bottom:0}
+  .fine{margin-top:14px;font:12px var(--mono);color:var(--dim);max-width:90ch}
+  .stack{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:40px;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:15px;color:rgba(234,252,255,.7)}
+  @media (max-width:900px){
+    .chapters{grid-template-columns:1fr}
+    .bounce,.zoo{grid-template-columns:1fr}
+    .zlist{grid-template-columns:1fr 1fr}
+    .mhead{grid-template-columns:48px 1fr;gap:12px} .mhead .nb{width:40px;height:40px}
+    .sub2[style]{margin-left:0!important}
+    .tw pre .l{white-space:pre-wrap}
+  }
+  /* real recordings from the old landing */
+  .panel .fvid,.vframe video,.code.real video{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:left top;background:#000}
+  .code.real .cgrid{grid-template-columns:7fr 4fr}
+  .vframe{margin-top:40px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#06090a}
+  .vframe .top{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--dim)}
+  .names.ag span{display:inline-flex;align-items:center;gap:8px} .names.ag img{display:block}
+  .team img{display:block;width:72px;height:72px;border-radius:14px;margin-bottom:12px;background:var(--surface)}
+  .letter .art{display:block;width:100%;max-width:170px;margin-top:24px;border-radius:12px;opacity:.9}
+  .final .art{display:block;width:180px;height:auto;margin:0 auto 28px;border-radius:16px}
+  .flogo{display:flex;align-items:center;gap:8px} .flogo img{border-radius:5px}
+  .atabs{display:inline-flex;gap:14px} .atabs b{font-weight:500;color:var(--text)} .atabs span{color:var(--dim)}
+  #how .features{grid-template-columns:4fr 8fr}
+  @media (max-width:860px){ .code.real .cgrid{grid-template-columns:1fr} #how .features{grid-template-columns:1fr} }
+
+  /* ---------- after the film: runner.now's grid, type and motion; WTFCode's black + teal/violet ---------- */
+  @font-face{font-family:Exposure;src:url(media/fonts/Exposure-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:Exposure;src:url(media/fonts/Exposure-Italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+  .rx{--fd:"Exposure",Georgia,serif;--fb:"Geist",Arial,sans-serif;--fm:"Geist Mono",monospace;--pri:#fff;--sec:rgba(255,255,255,.4);--div:rgba(255,255,255,.1);--btn:rgba(255,255,255,.08);--card:rgba(255,255,255,.04);--in:16px;--hs:36px;--ds:40px;
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font:14px/18px var(--fb);letter-spacing:.02em;color:var(--pri);background:#050607;position:relative}
+  @media (min-width:1600px){ .rx{--ds:52px} }
+  .rx a{color:inherit;text-decoration:none}
+  .rx h1,.rx h2,.rx h3,.rx p,.rx ol,.rx ul{margin:0}
+  .rx-side{grid-column:1/4;border-right:1px solid var(--div);position:relative}
+  .rx-word{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:16px var(--in);font:500 15px var(--fb);letter-spacing:0;background:#050607}
+  .rx-word img{width:20px;height:20px}
+  .rx-nav{position:sticky;top:64px;margin:calc(38vh + var(--ds)*2 + 52px) var(--in) 0}
+  .rx-nav ul{list-style:none;padding:0}
+  .rx-nav li{border-top:1px solid var(--div)}
+  .rx-nav a{display:block;position:relative;padding:9px 32px 9px 21px;color:var(--sec);transition:color .2s}
+  .rx-nav a:hover,.rx-nav a[aria-current]{color:var(--pri)}
+  .rx-nav a[aria-current]::before{content:"";position:absolute;left:0;top:16px;width:4px;height:4px;background:var(--a)}
+  .rx-main{grid-column:4/13;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));align-content:start;min-width:0}
+  .rx-main > section,.rx-main > footer{grid-column:1/-1;display:grid;grid-template-columns:subgrid}
+  .x-c{padding-inline:var(--in);min-width:0}
+  .x-rule{position:relative} .x-rule::before{content:"";position:absolute;top:0;left:var(--in);right:var(--in);border-top:1px solid var(--div);pointer-events:none}
+  .rx .x-hd{font:400 var(--hs)/1 var(--fd);letter-spacing:-.02em;text-wrap:balance}
+  .rx .x-hd.x-xl{font-size:var(--ds)}
+  .x-sec{color:var(--sec)} .x-mono{font-family:var(--fm);font-size:12px;line-height:14px;letter-spacing:0}
+  .x-bt{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;min-height:40px;padding:10px 20px;border-radius:999px;background:var(--btn);color:var(--pri);white-space:nowrap;transition:background .2s}
+  .x-bt:hover{background:rgba(255,255,255,.14)} .x-bt.x-pr{background:var(--a);color:#04110f} .x-bt.x-pr:hover{background:var(--a-hi)}
+  .x-ci{flex:0 0 22px;width:22px;height:22px;border-radius:999px;background:var(--btn);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1}
+  .x-num{list-style:none;padding:0;display:grid;gap:20px} .x-num li{display:grid;grid-template-columns:22px 1fr;gap:22px;align-items:start}
+  .x-num li .x-ci{margin-top:-2px}
+  /* hero */
+  .rx-hero .x-t{grid-column:1/-1;padding-top:38vh;padding-bottom:52px}
+  .rx-hero .x-cta{grid-column:1/6;padding-top:20px;padding-bottom:40px}
+  .rx-hero .x-cta .x-sec{margin-top:16px;max-width:36ch}
+  .rx-hero .x-st{grid-column:6/9;padding-top:20px;padding-bottom:40px}
+  .rx-hero .x-lg{grid-column:1/6;padding-top:20px;padding-bottom:20vh} .rx-hero .x-lg2{grid-column:6/-1;padding-top:20px;padding-bottom:20vh}
+  .rx-hero .x-names{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px}
+  .rx-hero .x-names img{width:14px;height:14px;vertical-align:-2px;margin-right:6px;opacity:.85}
+  /* pinned story: chapters crossfade while the section is pinned */
+  .rx-pin{position:relative}
+  .rx-stick{position:sticky;top:0;height:100vh;grid-column:1/-1;display:grid;grid-template-columns:subgrid;overflow:hidden}
+  .rx-chap{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:subgrid;align-content:start;padding-top:72px;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+  .rx-chap.on{opacity:1;visibility:visible}
+  .rx-chap .x-h{grid-column:1/-1;height:72px;display:flex;align-items:flex-end}
+  .rx-chap .x-h .x-hd{transform:translateY(14px);transition:transform .6s cubic-bezier(.2,.7,.2,1)} .rx-chap.on .x-h .x-hd{transform:none}
+  .rx-chap .x-pv{grid-column:1/-1;margin-top:50px}
+  .x-panel2{position:relative;background:transparent}
+  .x-panel2 video,.x-panel2 img{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:calc(100vh - 290px);object-fit:contain;object-position:0 0;background:#0a0d0e}
+  .x-panel2 .x-tag{display:block;height:26px;background:#050607;padding:10px 0 0;font:12px/14px var(--fm);color:var(--sec);letter-spacing:0}
+  .rx-chap .x-ix{grid-column:1/2;padding-top:28px} .rx-chap .x-lb{grid-column:2/4;padding-top:28px}
+  .rx-chap .x-it{padding-top:28px} .rx-chap .x-it h3{font:inherit;color:var(--pri);margin-bottom:10px} .rx-chap .x-it p{color:var(--sec);max-width:30ch}
+  .rx-chap .x-a1{grid-column:4/7} .rx-chap .x-a2{grid-column:7/10} .rx-chap .x-r2{padding-top:24px}
+  .rx-chap .x-it .x-m{font:12px/16px var(--fm);color:var(--a-hi);letter-spacing:0}
+  /* case section */
+  .rx-case{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:subgrid;align-content:start;padding-top:72px;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+  .rx-case.on{opacity:1;visibility:visible}
+  .rx-case .x-h{grid-column:1/6;height:72px;display:flex;align-items:flex-end;padding-bottom:0}
+  .rx-case .x-ch{grid-column:1/6;margin-top:50px;padding-top:0}
+  .rx-case .x-sty{grid-column:7/10;margin-top:50px;padding-top:12px;padding-left:28px}
+  .rx-case .x-sty p{color:var(--sec)} .rx-case .x-sty .x-lab{color:var(--sec);margin:24px 0 12px}
+  .rx-case .x-sty .x-num{gap:10px} .rx-case .x-sty .x-num li{gap:14px;align-items:center}
+  .rx-case .x-sty .x-res{color:var(--pri)} .rx-case .x-sty .x-bt{margin-top:28px}
+  .rx-chart{position:relative;height:clamp(320px,calc(100vh - 300px),520px);border:1px solid var(--div);display:grid;grid-template-rows:28px 1fr auto}
+  .rx-chart .x-cols{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--div)} .rx-chart .x-cols span{font:12px/28px var(--fm);color:var(--sec);padding-left:6px;border-left:1px solid var(--div);letter-spacing:0} .rx-chart .x-cols span:first-child{border-left:0}
+  .rx-chart .x-plot{position:relative;margin:0;background:linear-gradient(90deg,var(--div) 1px,transparent 1px) 0 0/calc(100%/6) 100%,linear-gradient(var(--div) 1px,transparent 1px) 0 0/100% 25%}
+  .rx-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible} .rx-chart path{fill:none;stroke:var(--a);stroke-width:1.5;vector-effect:non-scaling-stroke}
+  .rx-chart .x-pt{all:unset;position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:#050607;cursor:pointer}
+  .rx-chart .x-pt.x-past{border-color:var(--a)} .rx-chart .x-pt.on{background:var(--a);border-color:var(--a);box-shadow:0 0 0 5px rgba(110,108,255,.18)}
+  .rx-chart .x-pt.x-bug.on{background:var(--bug);border-color:var(--bug);box-shadow:0 0 0 5px rgba(255,90,95,.18)}
+  .rx-chart .x-lanes{position:absolute;inset:0;display:grid;grid-template-rows:repeat(4,1fr);pointer-events:none} .rx-chart .x-lanes span{font:11px/1 var(--fm);color:var(--sec);padding:8px 0 0 6px;letter-spacing:0}
+  .rx-chart .x-pl{position:absolute;width:calc(100%/6);padding:12px 6px 0;font:11px/14px var(--fm);letter-spacing:0;color:rgba(255,255,255,.28);text-align:center;transition:color .3s;pointer-events:none}
+  .rx-chart .x-pl.on{color:rgba(255,255,255,.85)} .rx-chart .x-pl.x-bug.on{color:#ff8a8d}
+  .rx-chart .x-cap{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;padding:12px;border-top:1px solid var(--div);font:12px/16px var(--fm);letter-spacing:0;min-height:64px}
+  .rx-chart .x-cap .x-dy{background:var(--btn);border-radius:999px;padding:2px 10px} .rx-chart .x-cap p{color:var(--sec);margin-top:4px}
+  .rx-chart .x-cap .x-nv{display:flex;gap:6px} .rx-chart .x-cap button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:999px;background:var(--btn);display:grid;place-items:center}
+  .rx-chart .x-cap button:focus-visible,.rx-chart .x-pt:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+  /* plain sections */
+  .rx-sec{padding-top:20vh}
+  .rx-sec > .x-h{grid-column:1/-1;padding-bottom:50px}
+  .rx-sec .x-l3{grid-column:1/4;padding-top:20px} .rx-sec .x-r4{grid-column:6/10;padding-top:20px}
+  .rx-sec .x-l3 p+p{margin-top:16px} .rx-sec .x-l3 .x-bt{margin-top:32px}
+  .x-stat{padding:20px 0;border-top:1px solid var(--div)} .x-stat:first-child{border-top:0;padding-top:0}
+  .x-stat b{display:block;font:400 var(--ds)/1 var(--fd);letter-spacing:-.02em;font-weight:400} .x-stat b small{font:14px var(--fb);color:var(--sec);margin-left:8px;letter-spacing:.02em}
+  .x-stat p{color:var(--sec);margin-top:10px;max-width:32ch}
+  .x-rows > div{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--div)} .x-rows > div:last-child{border-bottom:1px solid var(--div)}
+  .x-rows .x-sec a{color:var(--a-hi)}
+  .rx-cmp{grid-column:1/-1;padding-top:40px;overflow-x:auto}
+  .rx-cmp table{width:100%;border-collapse:collapse;min-width:860px} .rx-cmp th,.rx-cmp td{text-align:left;vertical-align:top;padding:12px 12px 12px 0;border-top:1px solid var(--div);font-weight:400;color:var(--sec)}
+  .rx-cmp thead th{border-top:0;font:12px var(--fm);letter-spacing:0} .rx-cmp tbody th{color:var(--pri)} .rx-cmp .x-us{color:var(--pri)} .rx-cmp thead .x-us{color:var(--a-hi)}
+  .rx-cmp + .x-c .x-sec{margin-top:16px}
+  /* setup */
+  .x-choice{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:12px 0;border-bottom:1px solid var(--div);color:var(--sec)}
+  .x-choice[aria-selected="true"]{color:var(--pri)} .x-choice:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+  .x-choices .x-sec{padding-top:12px}
+  .x-ins-tabs{display:flex;gap:24px;margin-bottom:28px} .x-ins-tabs span{color:var(--sec)} .x-ins-tabs span:first-child{color:var(--pri)}
+  .x-install{display:grid;gap:28px;list-style:none;padding:0} .x-install li{display:grid;grid-template-columns:22px 1fr;gap:16px}
+  .x-install p{color:var(--sec)} .x-install code{display:block;margin-top:12px;padding:12px 14px;background:var(--card);font:12px/16px var(--fm);letter-spacing:0;color:var(--a-hi);white-space:pre-wrap;word-break:break-word}
+  .x-choices{position:relative} .x-choice{position:relative;z-index:1;display:flex!important;justify-content:space-between;align-items:center;padding:12px 14px!important;transition:color .25s}
+  .x-choice:hover{color:rgba(255,255,255,.62)} .x-choice[aria-selected="true"]:hover{color:var(--pri)}
+  .x-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .x-choice .x-nm{display:inline-flex;align-items:center;gap:10px} .x-choice .x-nm img{width:18px;height:18px;opacity:.55;filter:grayscale(.6);transition:opacity .25s,filter .25s}
+  .x-choice[aria-selected="true"] .x-nm img,.x-choice:hover .x-nm img{opacity:1;filter:none}
+  .x-more{display:flex;flex-direction:column;gap:10px;margin-top:16px} .x-mini{display:flex;gap:10px} .x-mini img{width:14px;height:14px;opacity:.6}
+  .rx-cmp .x-lg{display:inline-flex;align-items:center;gap:8px} .rx-cmp .x-lg img{width:16px;height:16px;flex:none}
+  .rx-cmp td .st{display:block;margin-bottom:10px}
+  .st{position:relative;display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px}
+  .st.y{background:rgba(255,255,255,.88)} .x-us .st.y,.x-key .st.y{background:var(--a-hi)}
+  .st.y::after{content:"";position:absolute;left:5px;top:3px;width:4px;height:7px;border:solid #07080a;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+  .st.p{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);background:linear-gradient(90deg,rgba(255,255,255,.55) 50%,transparent 50%)}
+  .st.n{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)} .st.n::after{content:"";position:absolute;left:4.5px;right:4.5px;top:7.25px;height:1.5px;background:rgba(255,255,255,.3)}
+  .rx-cmp td:has(.st.n){color:rgba(255,255,255,.3)}
+  .x-key{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center} .x-key>span{display:inline-flex;gap:8px;align-items:center} .x-key>span:last-child{margin-left:auto}
+  #start .x-r4{grid-column:5/10} .x-install p{color:rgba(255,255,255,.82)} .x-ins-tabs span{color:rgba(255,255,255,.55)}
+.rx-hero .x-lede{color:var(--pri);max-width:34ch}
+  .rx-hero .x-shot{grid-column:1/-1;margin:8px 0 56px}
+  .x-shotin{position:relative;border:1px solid var(--div);border-radius:10px;overflow:hidden;background:#0a0d0e}
+  .x-shotin video{display:block;width:100%;height:auto;aspect-ratio:16/9}
+  .x-shot figcaption{margin-top:12px}
+/* #example, after bem.ai's pipeline: the agent's run comes in on the left, flows down one track through WTFCode, and leaves as facts and a decision */
+  .rx-case .x-ch{grid-column:1/7}
+  .rx-chart .x-dg.bm{display:grid;grid-template-columns:20% minmax(0,1fr) 37%;align-items:stretch;gap:0;padding:22px 20px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 96px)}   /* bem's faint vertical guides */
+  .bm > svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .bm path{fill:none;stroke:rgba(255,255,255,.16);stroke-width:1}
+  .bm path.past{stroke:rgba(255,255,255,.3)} .bm path.on{stroke:var(--a-hi)} .bm path.bug.on{stroke:var(--bug)}
+  .bm-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+  .bm path.on{stroke-width:1.5} .bm path.tk.on{stroke-width:2} .bm path.guide{stroke:rgba(255,255,255,.35);stroke-dasharray:3 4}
+  .bm-hd{font:11px/1.2 var(--fm);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.72)} .bm-hd small{display:block;margin-top:4px;font:12px/1.3 var(--fb);letter-spacing:0;text-transform:none;color:var(--sec)}
+  .bm-in{position:relative;z-index:1;display:flex;flex-direction:column}
+  .bm-in .bm-hd{position:absolute;left:8px;top:10px;z-index:1;padding:4px 6px 5px;background:#0a0c0d;color:rgba(255,255,255,.8)} .bm-in .bm-hd small{font:10px/1.3 var(--fb);color:rgba(255,255,255,.5)}
+  .bm-in canvas{flex:1;min-height:0;width:100%;height:100%;display:block}
+  .bm-in::before,.bm-in::after{content:"";position:absolute;width:8px;height:8px;border:1px solid rgba(255,255,255,.5)} .bm-in::before{left:-4px;top:-4px;border-width:1px 0 0 1px} .bm-in::after{right:-4px;bottom:-4px;border-width:0 1px 1px 0}
+  .bm-mid{position:relative}
+  .bm-lb{position:absolute;transform:translate(-100%,-100%);padding-bottom:5px;font:10px/1 var(--fm);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.3);white-space:nowrap;transition:color .3s}
+  .bm-lb.on{color:rgba(255,255,255,.6)} .bm-lb.cur{color:var(--a-hi)}
+  .bm-st{position:absolute;transform:translate(-50%,-50%);width:9px;height:9px;background:#0b0d0f;border:1px solid rgba(255,255,255,.3);transition:background .3s,border-color .3s,box-shadow .3s}
+  .bm-st.past{background:var(--a-hi);border-color:var(--a-hi)} .bm-st.on{background:var(--a-hi);border-color:var(--a-hi);box-shadow:0 0 0 4px rgba(151,150,255,.18)}
+  .bm-st.bug.on,.bm-st.bug.past{background:var(--bug);border-color:var(--bug)} .bm-st.bug.on{box-shadow:0 0 0 4px rgba(255,90,95,.2)}
+  .bm-sl{position:absolute;transform:translateX(-50%);font:10px/1.3 var(--fm);letter-spacing:.04em;color:rgba(255,255,255,.3);white-space:nowrap;text-align:center;transition:color .3s}
+  .bm-sl b{font-weight:400;color:inherit;text-transform:uppercase;letter-spacing:.06em} .bm-sl i{display:block;font-style:normal;color:rgba(151,150,255,.45);margin:3px 0}
+  .bm-sl.on,.bm-sl.past{color:rgba(255,255,255,.85)} .bm-sl.on i{color:var(--a-hi)} .bm-sl.bug.on{color:#ff8a8d} .bm-sl.bug.on i{color:#ff8a8d}
+  .bm-out{position:relative;z-index:1;align-self:center;border:1px solid rgba(255,255,255,.14);background:#0c0e10}
+  .bm-out .bm-hd{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08)} .bm-out .bm-hd{white-space:nowrap} .bm-out .bm-hd em{overflow:hidden;text-overflow:ellipsis;font-style:normal;text-transform:none;letter-spacing:0;color:#e8ecee}
+  .bm-row{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr) auto;align-items:baseline;gap:10px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06);font:11px/1.35 var(--fm);letter-spacing:0;opacity:.18;transition:opacity .4s}
+  .bm-row.on{opacity:1} .bm-row .k{font-size:10px;color:rgba(255,255,255,.42);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .bm-row .s{order:3;color:var(--a-hi);text-align:right}
+  .bm-row .v{order:2;color:#e8ecee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .bm-row.bug .v{color:#ff8a8d} .bm-row.bug .s{color:#ff8a8d}
+  .bm-dec{padding:11px 12px 12px;border-top:1px solid transparent;background:#0b0d0f;transition:background .35s,border-color .35s}
+  .bm-dec .bm-hd{display:block;padding:0;border:0;font-size:10px;color:rgba(255,255,255,.3)} .bm-dec h4{margin:6px 0 4px;font:500 15px/1.2 var(--fb);color:rgba(255,255,255,.3)} .bm-dec p{font:12px/1.4 var(--fb);color:rgba(255,255,255,.25)}
+  .bm-dec.hold{background:#1d0d10;border-color:rgba(255,90,95,.55)} .bm-dec.hold .bm-hd{color:#ff8a8d} .bm-dec.hold h4{color:#ffd2d3} .bm-dec.hold p{color:rgba(255,210,211,.75)}
+  .bm-dec.ok{background:var(--a)} .bm-dec.ok .bm-hd{color:rgba(255,255,255,.8)} .bm-dec.ok h4{color:#fff} .bm-dec.ok p{color:rgba(255,255,255,.88)}
+  @media (max-width:640px){
+    .rx-chart .x-dg.bm{grid-template-columns:1fr;gap:12px;padding:16px} .bm > svg,.bm-lb{display:none}
+    .bm-in canvas{height:72px;flex:none} .bm-mid{display:flex;justify-content:space-between;padding:4px 6px} .bm-st{display:none} .bm-sl{position:static;transform:none}
+  }
+  #local .x-rh{font:12px/1 var(--fm);letter-spacing:0;color:var(--sec);padding:20px 0 12px}
+  .x-choice small{font:12px/1 var(--fm);letter-spacing:0;color:rgba(255,255,255,.28);transition:color .25s} .x-choice[aria-selected="true"] small{color:var(--sec)}
+  .x-ind{position:absolute;left:var(--in);right:var(--in);top:0;height:0;background:rgba(255,255,255,.055);transition:top .35s cubic-bezier(.2,.7,.2,1),height .35s cubic-bezier(.2,.7,.2,1)}
+  .x-term{margin-top:12px;border:1px solid var(--div);background:#08090b;border-radius:8px;overflow:hidden}
+  .x-tbar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--div);font:11px/14px var(--fm);letter-spacing:0;color:var(--sec)} .x-tbar i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14)} .x-tbar span{margin-left:8px}
+  .x-tbody{padding:12px 14px;display:grid;gap:6px;min-height:150px;font:12px/17px var(--fm);letter-spacing:0;color:rgba(255,255,255,.55);overflow-wrap:anywhere}
+  .x-tl{opacity:1;transform:none;transition:opacity .3s,transform .3s} .x-tl.x-hid{opacity:0;transform:translateY(4px)}
+  .x-tbody .x-pr{color:var(--a-hi)} #agentCmd{color:#eef3f4} .x-tl .x-t{color:rgba(255,255,255,.8)}
+  .x-tl.x-w{color:var(--sec)} .x-w .x-wl{color:var(--a-hi)} .x-w .x-wk{color:#ff8a8d}
+  @media (prefers-reduced-motion:reduce){ .x-ind,.x-tl{transition:none} }
+  .x-install code.x-q{color:var(--b-hi)} .x-install .x-bt{margin-top:12px}
+  /* pricing + about cards */
+  .x-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .x-cards .x-hdr{color:var(--sec)} .x-cards .x-hdr.x-w{color:var(--pri)}
+  .x-card{background:var(--card);padding:16px;display:grid;align-content:start;gap:12px}
+  .x-card .x-amt{font:400 var(--ds)/1 var(--fd);letter-spacing:-.02em} .x-card .x-amt small{font:14px var(--fb);color:var(--sec);letter-spacing:.02em}
+  .x-card p{color:var(--sec)} .x-card .x-save{color:var(--a-hi)}
+  .x-ft{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .x-ft .x-hdr{padding-bottom:12px;color:var(--sec)} .x-ft .x-hdr.x-w{color:var(--pri)}
+  .x-ft .x-col{background:var(--card);padding:0 16px}
+  .x-ft .x-row{min-height:84px;padding:16px 0;border-top:1px solid var(--div);display:flex;justify-content:space-between;gap:12px} .x-ft .x-row:first-child{border-top:0}
+  .x-ft .x-from .x-row{color:var(--sec)} .x-ft .x-from .x-ci{flex:none}
+  .x-team{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap} .x-team div{width:56px} .x-team img{width:56px;height:56px;display:block;border-radius:4px;background:#111} .x-team b{display:block;font-weight:400;margin-top:6px} .x-team span{display:block;color:var(--sec);font-size:11px;line-height:14px}
+  .x-letter cite{display:block;font-style:normal;margin-top:16px;color:var(--sec)} .x-letter cite a{color:var(--a-hi)}
+  /* faq */
+  .rx-faq{padding-top:20vh}
+  .rx-faq .x-art{grid-column:1/6;padding-top:8px} .rx-faq .x-art canvas{width:100%;max-width:520px;aspect-ratio:1;display:block;background:#050607;border:1px solid var(--div)}
+  .rx-faq .x-r4{grid-column:6/10}
+  .rx-faq .x-r4 .x-hd{margin-bottom:35px}
+  .x-qa{border-top:1px solid var(--div)} .x-qa:last-child{border-bottom:1px solid var(--div)}
+  .x-qa summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:19px 0} .x-qa summary::-webkit-details-marker{display:none}
+  .x-qa summary::after{content:"+";flex:none;width:22px;height:22px;border-radius:999px;background:var(--btn);display:grid;place-items:center;font-size:14px} .x-qa[open] summary::after{content:"−"}
+  .x-qa summary:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+  .x-qa p{color:var(--sec);padding-bottom:24px;max-width:56ch}
+  /* footer */
+  .rx-foot{padding-top:24vh;padding-bottom:16px}
+  .rx-foot .x-h{grid-column:1/-1;padding-bottom:50px}
+  .rx-foot .x-mk{grid-column:1/5;padding-top:20px} .rx-foot .x-mk div{aspect-ratio:1.2;max-width:420px;background:#0b0f10;display:grid;place-items:center}
+  .rx-foot .x-mk svg{width:62%;height:auto;color:#0f2b29}
+  .rx-foot .x-lk{grid-column:6/8;padding-top:20px;display:grid;align-content:start;gap:2px} .rx-foot .x-lk a{color:var(--pri);padding:1px 0} .rx-foot .x-lk a:hover{color:var(--a-hi)}
+  .rx-foot .x-ac{grid-column:8/10;padding-top:20px;display:flex;justify-content:flex-end;align-items:flex-start}
+  .rx-foot .x-cp{grid-column:6/10;padding-top:40px;color:var(--sec)}
+  body.rx-on > nav[aria-label="Main"]{transform:translateY(-110%);transition:transform .3s} body > nav[aria-label="Main"]{transition:transform .3s}
+  @media (min-width:981px) and (max-width:1280px){   /* laptop widths: a slimmer rail gives the charts room */
+    .rx{grid-template-columns:184px repeat(11,minmax(0,1fr))} .rx-side{grid-column:1/2} .rx-main{grid-column:2/13}
+    .bm-in .bm-hd{white-space:nowrap;font-size:10px} .bm-in .bm-hd small{display:none} .rx-case .x-ch{grid-column:1/8} .rx-case .x-sty{grid-column:8/10;padding-left:16px} .bm-row{grid-template-columns:minmax(0,30%) minmax(0,1fr)} .bm-row .s{display:none} }
+  @media (max-width:980px){
+    .rx{grid-template-columns:minmax(0,1fr)} .rx-side{grid-column:1;border-right:0;border-bottom:1px solid var(--div);position:sticky;top:0;z-index:6;background:#050607}
+    .rx-word{position:static} .rx-nav{display:none}
+    .rx-main{grid-column:1;grid-template-columns:minmax(0,1fr)} .rx-main > section,.rx-main > footer{grid-template-columns:minmax(0,1fr)}
+    .rx-main > section > *,.rx-main > footer > *,.rx-stick > * > *{grid-column:1/-1!important}
+    .rx-hero .x-t{padding-top:96px} .rx-hero .x-lg,.rx-hero .x-lg2,.rx-hero .x-cta,.rx-hero .x-st{padding-bottom:24px}
+    .rx-pin{height:auto!important} .rx-stick{position:static;height:auto;display:block;overflow:visible}
+    .rx-chap,.rx-case{display:block;opacity:1;visibility:visible;padding-top:96px} .rx-chap .x-h,.rx-case .x-h{height:auto}
+    .rx-chap .x-h .x-hd{transform:none} .x-panel2{height:auto}
+    .rx-case .x-ch,.rx-case .x-sty{margin-top:32px}
+    .rx-sec,.rx-faq,.rx-foot{padding-top:96px} .rx-sec .x-r4,.rx-faq .x-r4{padding-top:40px}
+    .x-cards,.x-ft{grid-template-columns:1fr} .x-ft .x-from{display:none} .x-rows > div{grid-template-columns:1fr}
+    .rx-foot .x-ac{justify-content:flex-start}
+  }
+  @media (prefers-reduced-motion:reduce){ .rx-chap,.rx-case,.rx-chap .x-h .x-hd{transition:none} }
+
+  /* scene 7: the recording as big as the stage allows, callouts drawn on the regions they explain */
+  #scrExplain{width:min(94vw,calc((100vh - 190px) * 16 / 9));height:auto;transform:translate(-50%,-48%)}
+  .zf{position:relative;flex:none;aspect-ratio:16/9;overflow:hidden;background:#000}
+  .zi{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .zi .scr-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+  .co{position:absolute;inset:0;pointer-events:none}
+  .co .r{position:absolute;border:1px solid rgba(151,150,255,.7);border-radius:4px;opacity:0;transition:opacity .3s}
+  .co .r.on{opacity:1}
+  .wco .r{border-color:transparent}
+  .co .t{position:absolute;left:0;bottom:calc(100% + 10px);display:flex;gap:10px;align-items:baseline;width:max-content;max-width:min(320px,calc(100vw - 32px));white-space:normal;font:400 13px/1.45 "Geist",Inter,system-ui,sans-serif;letter-spacing:0;color:#e8ecee;background:#121417;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:9px 12px;box-shadow:0 10px 30px rgba(0,0,0,.55);opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s}
+  .co .r.on .t{opacity:1;transform:none}
+  .co .t::after{content:"";position:absolute;left:18px;top:100%;width:8px;height:8px;margin-top:-4px;background:#121417;border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);transform:rotate(45deg)}
+  .co .r.below .t{bottom:auto;top:calc(100% + 10px)} .co .r.below .t::after{top:auto;bottom:100%;margin:0 0 -4px;transform:rotate(225deg)}
+  .co .r.rt .t{left:auto;right:0} .co .r.rt .t::after{left:auto;right:18px}
+  .co .r.flip .t::after{display:none}
+  .co .r.fbelow .t{bottom:auto;top:calc(100% + 10px)} .co .r.fbelow .t::after{top:auto;bottom:100%;margin:0 0 -4px;transform:rotate(225deg)}
+  .wco .t::after,.wco .r.rt .t::after{left:50%;right:auto;margin-left:-4px}
+  .co .t .n{flex:none;font:500 11px/1 var(--mono);color:rgba(255,255,255,.4)}
+  .co .r.k .t .n{color:#ff8a8d} .co .r.k .t{border-color:rgba(255,90,95,.35)} .co .r.k .t::before{content:"";flex:none;align-self:center;width:6px;height:6px;border-radius:50%;background:var(--bug);order:-1}
+  .co .r.u .t .n{color:var(--b-hi)}
+  .s-cap.sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;padding:0!important;border:0!important}
+    .colg{display:none}
+  .wco{z-index:5} .co .r.k{border-color:rgba(255,90,95,.7)} .wco .r.k{border-color:transparent} .co .r.ok .t .n{color:var(--fixed)}
+  .wleg{display:none}
+  @media (max-width:860px){ #scrExplain{width:calc(100vw - 16px)} #scrFinal{width:calc(100vw - 16px)} #scrFinal .final-grid{grid-template-columns:1fr} .co .t{display:none} .co .r{border-width:1.5px}
+    .colg{display:grid;flex:none;gap:8px;margin:0;padding:12px;list-style:none;background:#06090b;border-top:1px solid rgba(255,255,255,.08)}
+    .colg li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font:400 13px/1.45 "Geist",Inter,system-ui,sans-serif;color:#e8ecee;opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s}
+    .colg li.on{opacity:1;transform:none}
+    .colg b{font:500 11px/20px var(--mono);color:rgba(255,255,255,.4)} .colg li.u b{color:var(--b-hi)}
+    .wco .t{display:none}
+    .wleg{display:grid;gap:8px;position:absolute;left:12px;right:12px;bottom:16px;z-index:6;margin:0;padding:10px 12px;list-style:none;background:#121417;border:1px solid rgba(255,255,255,.12);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+    .wleg:empty{display:none}
+    .wleg li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font:400 13px/1.45 "Geist",Inter,system-ui,sans-serif;color:#e8ecee}
+    .wleg b{font:500 11px/20px var(--mono);color:rgba(255,255,255,.4)} .wleg li.u b{color:var(--b-hi)} .wleg li.k b{color:#ff8a8d} .wleg li.ok b{color:var(--fixed)} }
+
+  /* mission: an example run, after bem's three columns (what changed → what it must do → verdict) */
+  .rx-chart{position:relative;height:clamp(340px,calc(100vh - 300px),520px);border:1px solid var(--div);background:#0b0d0f;display:grid;grid-template-rows:1fr auto}
+  .rx-chart .x-dg{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);align-items:center;padding:0 clamp(16px,3vw,36px);background:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/14px 14px}
+  .rx-chart .x-dg svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .rx-chart .x-dg path{fill:none;stroke:rgba(255,255,255,.22);stroke-width:1;transition:stroke .3s}
+  .rx-chart .x-dg path.on{stroke:var(--a-hi)} .rx-chart .x-dg path.x-bug.on{stroke:var(--bug)}
+  .rx-chart .x-colm{position:relative;z-index:1;display:grid;gap:8px}
+  .rx-chart .x-tabh{display:flex;align-items:flex-end;font:12px/1 var(--fm);letter-spacing:0;color:#e9eef0;margin-bottom:2px}
+  .rx-chart .x-tabh span{padding:7px 8px 6px;border:1px solid rgba(255,255,255,.22);border-bottom:0;background:#0b0d0f}
+  .rx-chart .x-tabh::after{content:"";flex:1;height:14px;border-top:1px solid rgba(255,255,255,.22);border-right:1px solid rgba(255,255,255,.22)}
+  .rx-chart .x-bx{all:unset;box-sizing:border-box;display:block;cursor:pointer;padding:10px 12px;border:1px solid rgba(255,255,255,.14);background:#101316;font:13px/17px var(--fm);letter-spacing:0;color:rgba(255,255,255,.34);transition:color .3s,border-color .3s,background .3s}
+  .rx-chart .x-bx small{display:block;font-size:10px;line-height:14px;color:rgba(255,255,255,.28)}
+  .rx-chart .x-bx.x-past{color:rgba(255,255,255,.72);border-color:rgba(255,255,255,.22)}
+  .rx-chart .x-bx.on{color:#fff;border-color:var(--a-hi);background:#14142a}
+  .rx-chart .x-bx.x-bug.x-past,.rx-chart .x-bx.x-bug.on{color:#ffb4b6;border-color:rgba(255,90,95,.6);background:#1a0e10}
+  .rx-chart .x-bx:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+  .rx-chart .x-hub{position:relative;z-index:1;justify-self:center;width:44px;height:44px;border:1px solid var(--a-hi);background:#0e0e1c;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(110,108,255,.08)}
+  .rx-chart .x-hub svg{position:static;width:30px;height:30px}
+  .rx-chart .x-cap{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;padding:12px;border-top:1px solid var(--div);font:12px/16px var(--fm);letter-spacing:0;min-height:64px;background:#07090a}
+  .rx-chart .x-cap .x-dy{background:var(--btn);border-radius:999px;padding:2px 10px} .rx-chart .x-cap p{color:var(--sec);margin-top:4px}
+  .rx-chart .x-cap .x-nv{display:flex;gap:6px} .rx-chart .x-cap button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:999px;background:var(--btn);display:grid;place-items:center}
+  .rx-chart .x-cap button:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+  @media (max-width:640px){ .rx-chart{height:auto} .rx-chart .x-dg{grid-template-columns:1fr;gap:14px;padding:20px 16px} .rx-chart .x-dg > svg{display:none} }
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="logo" href="#"><img src="media/wtfcode-logo-violet.png" width="26" height="26" alt="">WTFCode</a>
+    <div class="links"><a href="#how">How it works</a><a href="#example">Example</a><a href="#local">Security</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+    <div class="navr"><a class="btn ghost" href="#">Docs</a><a class="btn primary" href="#"> Download</a></div>
+  </div>
+</nav>
+
+
+<main id="main">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="nhead" viewBox="0 0 512 512">
+    <path d="M0 140 Q0 0 140 0 H372 Q512 0 512 140 V425 H0 Z M0 512 Q0 425 120 425 H392 Q512 425 512 512 Z" fill="#141111"/>
+    <path d="M425 225 Q470 240 502 296 Q462 272 432 268 Z M420 270 Q450 310 448 372 Q432 330 410 300 Z" fill="#5650e0"/>
+    <rect x="32" y="160" width="410" height="193" rx="96" fill="#6e6cff"/>
+    <path d="M100 244 Q160 196 230 238 Q170 300 100 244 Z M244 238 Q314 196 374 244 Q304 300 244 238 Z" fill="#141111"/>
+  </symbol>
+</svg>
+
+<section id="story" aria-label="Story: the ninja reads what your agent changed">
+  <ol class="sr-only" aria-label="Story transcript">
+    <li>In WTFCode's Watch mode, Claude Code is asked to cap every discount at $50 and add a test. It edits Pricing.kt. Line 19 gives BULK20 its 20% off from exactly $100, and no test covers that cutoff.</li>
+    <li>The ninja jumps into line 19.</li>
+    <li>Inside, the corner-shop repo is four services (storefront, gateway, pricing, ledger), guarded by AI agents.</li>
+    <li>The ninja follows a $100 order from service to service behind the agents' backs. In pricing, $100.00 with BULK20 gets 20% off and no test says so.</li>
+    <li>In the control room the agents watch the Superlog. Nobody reads the code.</li>
+    <li>The ninja opens the laptop and writes a requirement in WTFCode's Code review: an order of exactly $100 uses BULK20.</li>
+    <li>WTFCode reviews the change against the requirement: met, not met or unclear. Exactly $100 is unclear: no test answers it.</li>
+    <li>The ninja reads line 19: the greater-or-equal check gives exactly $100 the discount.</li>
+    <li>Explained and caught before merge: requirement written, test added.</li>
+  </ol>
+  <div class="stage" id="stage">
+    <canvas id="bgc" aria-hidden="true"></canvas>
+    <div id="world" aria-hidden="true"></div>
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="s-hero" id="sHero">
+      <h1>See what your agent changed <span class="hl">before you merge.</span></h1>
+      <p class="sub">WTFCode watches your agent edit, runs your whole repo on your Mac, and explains every line it touched.</p>
+      <div class="ctas"><a class="btn primary" href="#"> Download for Mac</a><a class="btn ghost" href="#how">Skip the story ↓</a></div>
+      <div class="meta">Apple silicon · macOS 12+ · your code never leaves your Mac</div>
+    </div>
+
+    <div class="screen" id="scrExplain" aria-hidden="true">
+      <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span>WTFCode · Code review · PR #12 Bulk discount code</span><span><span id="scrCtr">07 / 09</span> · recorded in WTFCode</span></div>
+      <div class="zf" id="zf"><div class="zi" id="zi"><video id="vReview" class="scr-vid" src="media/scrub-review.mp4" muted playsinline preload="auto" aria-label="WTFCode reviewing PR #12 against its requirement: an order of 12 items using BULK20 gets 20% off"></video><div class="co" id="co"></div></div></div><ol class="colg" id="leg" aria-hidden="true"></ol>
+    </div>
+
+    <div class="screen" id="scrFinal" aria-hidden="true">
+      <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span>Explain as a scene · corner-shop checkout</span><span>recorded in WTFCode</span></div>
+      <div class="final-grid">
+        <video id="vid" src="media/scrub-supercanvas.mp4" poster="media/supercanvas-scene.jpg" muted playsinline preload="auto" aria-label="WTFCode explaining the corner-shop checkout as a scene"></video>
+        <div class="sysmap" id="sysmap">
+          <div class="label" style="margin-bottom:6px">Path of the change</div>
+          <div class="node wait" data-at=".08"><span>storefront · cart $100.00</span><span class="mk">…</span></div><div class="arrow">↓</div>
+          <div class="node wait" data-at=".16"><span>gateway · POST /checkout</span><span class="mk">…</span></div><div class="arrow">↓</div>
+          <div class="node wait" id="nodeLedger"><span>pricing · discount</span><span id="ledgerMark">…</span></div><div class="arrow">↓</div>
+          <div class="node wait" data-at=".62"><span>ledger · post(order)</span><span class="mk">…</span></div>
+          <a class="btn primary" href="#"> Download for Mac</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="co wco" id="wco" aria-hidden="true"></div><ol class="wleg" id="wleg" aria-hidden="true"></ol>
+    <p class="s-cap" id="sCap" aria-live="polite"><span class="ctr" id="sCtr">01 / 09</span><span id="sTxt">You open the editor. The agent starts writing.</span></p>
+    <a class="s-skip" href="#how">Skip story ↓</a>
+  </div>
+</section>
+
+<div class="rx" id="rx">
+<header class="rx-side">
+  <a class="rx-word" href="#intro"><img src="media/wtfcode-logo-violet.png" alt="">WTFCode</a>
+  <nav class="rx-nav" aria-label="On this page"><ul>
+    <li><a href="#intro" data-to="intro">Overview</a></li><li><a href="#how" data-to="how">How it works</a></li><li><a href="#example" data-to="example">Missions</a></li><li><a href="#local" data-to="local">Local first</a></li><li><a href="#start" data-to="start">Get started</a></li><li><a href="#pricing" data-to="pricing">Pricing</a></li><li><a href="#faq" data-to="faq">FAQ</a></li><li><a href="#about" data-to="about">About</a></li>
+  </ul></nav>
+</header>
+<div class="rx-main">
+<section class="rx-hero" id="intro" data-rail="intro">
+  <div class="x-c x-t"><h2 class="x-hd x-xl">Your agent says “Done, build passes.”<br>WTFCode shows you what that means.</h2></div>
+  <div class="x-c x-cta x-rule"><a class="x-bt x-pr" href="#start">Download for Mac <span>→</span></a><p class="x-sec">Apple silicon · macOS 12+</p></div>
+  <div class="x-c x-st x-rule"><p class="x-lede">Review reads the diff as behaviour: what each function now does, which tests are new, and which boundary nobody tested.</p></div>
+  <figure class="x-c x-shot"><div class="x-shotin"><video id="heroWatch" src="media/hero-review.mp4" poster="media/hero-review.jpg" muted playsinline loop preload="metadata" aria-label="Recording: WTFCode reviews the BULK20 change in corner-shop: 2 files, 4 behaviour changes, and one question at Pricing.kt line 18 asking for a boundary test at the bulk threshold."></video></div>
+    <figcaption class="x-sec x-mono">Review · corner-shop · recorded in WTFCode</figcaption></figure>
+  <div class="x-c x-lg"><p class="x-sec">Trusted by builders at</p><p class="x-names"><span>Google</span><span>Microsoft</span><span>Uber</span><span>Amazon</span><span>Bird</span><span>Okta</span><span>ZipRecruiter</span></p></div>
+  <div class="x-c x-lg2"><p class="x-sec">Works with changes from</p><p class="x-names"><span><img src="media/logos/claude.svg" alt="">Claude Code</span><span><img src="media/logos/codex.svg" alt="">Codex</span><span><img src="media/logos/antigravity.svg" alt="">Antigravity</span><span><img src="media/logos/cursor-agent.svg" alt="">Cursor Agent</span><span><img src="media/logos/copilot.svg" alt="">GitHub Copilot</span><span><img src="media/logos/opencode.svg" alt="">OpenCode</span><span><img src="media/logos/grok.svg" alt="">Grok</span></p></div>
+</section>
+<section class="rx-pin" id="how" data-rail="how" data-pin="3" style="height:400vh">
+  <div class="rx-stick"><div class="rx-chap on" data-i="0">
+      <div class="x-c x-h"><h2 class="x-hd">Trust your agent’s work.<br>Code checked it first.</h2></div>
+      <div class="x-c x-pv"><div class="x-panel2"><video src="media/how-watch-claude.mp4" poster="media/how-watch-claude.jpg" muted playsinline loop preload="metadata" aria-label="Watch mode · following Claude Code · recorded in WTFCode"></video><span class="x-tag">Watch mode · following Claude Code · recorded in WTFCode</span></div></div>
+      <div class="x-c x-ix x-sec">01 / 03</div><div class="x-c x-lb x-sec">Watching</div><div class="x-c x-it x-a1"><h3>Watch mode</h3><p>Follows Claude Code or Codex from any terminal. Every edit appears next to the step that made it.</p></div><div class="x-c x-it x-a2"><h3>Caught on save, not in review</h3><p>Linter and warnings scans watch the folder while the agent edits. Write a rule once and it stops the same mistake.</p></div><div class="x-c x-it x-a1 x-r2"><h3>Let a run decide</h3><p>Run the tests and replay a breakpoint with the values your program really held. <span class="x-m">total($100.00, BULK20) = $80.00</span></p></div><div class="x-c x-it x-a2 x-r2"><h3>Correct the agent once, with a check</h3><p>A line in AGENTS.md can be skipped. <span class="x-m">boundary-needs-test.yml</span> can’t.</p></div>
+    </div><div class="rx-chap" data-i="1">
+      <div class="x-c x-h"><h2 class="x-hd">Backend, web, mobile.<br>One application.</h2></div>
+      <div class="x-c x-pv"><div class="x-panel2"><video src="media/how-monorepo.mp4" poster="media/how-monorepo.jpg" muted playsinline loop preload="metadata" aria-label="Run all + Superlog · corner-shop · recorded in WTFCode"></video><span class="x-tag">Run all + Superlog · corner-shop · recorded in WTFCode</span></div></div>
+      <div class="x-c x-ix x-sec">02 / 03</div><div class="x-c x-lb x-sec">Running</div><div class="x-c x-it x-a1"><h3>Run all</h3><p>Finds every project from the manifests already in the folder and runs them as one group.</p></div><div class="x-c x-it x-a2"><h3>Superlog</h3><p>Every runner’s output merged into one timeline, so one checkout reads as one story.</p></div><div class="x-c x-it x-a1 x-r2"><h3>See the running app in the source</h3><p>A live tracer for web, JVM, Node, Python and Go shows which branch a real input took.</p></div><div class="x-c x-it x-a2 x-r2"><h3>Instead of the IDE zoo</h3><p>One app for reading what the agent touched, in every language of the repo.</p></div>
+    </div><div class="rx-chap" data-i="2">
+      <div class="x-c x-h"><h2 class="x-hd">Review what it does,<br>not just the diff</h2></div>
+      <div class="x-c x-pv"><div class="x-panel2"><video src="media/how-code-review.mp4" poster="media/how-code-review.jpg" muted playsinline loop preload="metadata" aria-label="Code review · PR #12 · Bulk discount code · recorded in WTFCode"></video><span class="x-tag">Code review · PR #12 · Bulk discount code · recorded in WTFCode</span></div></div>
+      <div class="x-c x-ix x-sec">03 / 03</div><div class="x-c x-lb x-sec">Reviewing</div><div class="x-c x-it x-a1"><h3>Against what it was for</h3><p>Write what the change must do. Each requirement comes back met, not met or unclear, with evidence.</p></div><div class="x-c x-it x-a2"><h3>Computed before generated</h3><p>Call graphs, diffs and tests come from the index and Git. The prose links back to the lines it cites.</p></div><div class="x-c x-it x-a2 x-r2"><h3>Browse any codebase</h3><p>Jump to definitions and follow call chains without an IDE per language.</p></div>
+    </div></div>
+</section>
+<section class="rx-sec" id="compare">
+  <div class="x-c x-h"><h2 class="x-hd">Keep your agent and your editor.<br>WTFCode works beside them.</h2></div>
+  <div class="x-c rx-cmp x-rule" role="region" aria-label="Comparison table" tabindex="0"><table>
+    <thead><tr><th>Capability</th><th class="x-us"><span class="x-lg"><img src="media/wtfcode-logo-violet.png" alt="" width="16" height="16">WTFCode</span></th><th><span class="x-lg"><img src="media/logos/intellijidea.svg" alt="" width="16" height="16">IntelliJ</span></th><th><span class="x-lg"><img src="media/logos/vscode.svg" alt="" width="16" height="16">VS Code</span></th><th><span class="x-lg"><img src="media/logos/cursor-agent.svg" alt="" width="16" height="16">Cursor</span></th><th><span class="x-lg"><img src="media/logos/windsurf.svg" alt="" width="16" height="16">Windsurf (now Devin)</span></th><th>Orca</th></tr></thead>
+    <tbody>
+      <tr><th>Run every project of a monorepo at once</th><td class="x-us"><span class="st y"><span class="x-vh">Yes: </span></span>Runners for every stack from its manifest, every log merged in Superlog</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Compound run configs</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Tasks and terminals</td><td><span class="st n"><span class="x-vh">No: </span></span>Not built in</td><td><span class="st n"><span class="x-vh">No: </span></span>Not built in</td><td><span class="st p"><span class="x-vh">Partly: </span></span>A terminal per agent</td></tr>
+      <tr><th>See the running app in the source</th><td class="x-us"><span class="st y"><span class="x-vh">Yes: </span></span>Live tracer for web, JVM, Node, Python and Go</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Debugger, at breakpoints</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Debugger, at breakpoints</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Debug Mode adds logs</td><td><span class="st n"><span class="x-vh">No: </span></span>Not built in</td><td><span class="st n"><span class="x-vh">No: </span></span>Not built in</td></tr>
+      <tr><th>Watch an agent’s edits as they land</th><td class="x-us"><span class="st y"><span class="x-vh">Yes: </span></span>Watch mode for Claude Code and Codex, each edit beside its code</td><td><span class="st p"><span class="x-vh">Partly: </span></span>In its AI chat</td><td><span class="st p"><span class="x-vh">Partly: </span></span>In its agent panel</td><td><span class="st p"><span class="x-vh">Partly: </span></span>In its Agents Window</td><td><span class="st p"><span class="x-vh">Partly: </span></span>In its Agent Command Center</td><td><span class="st p"><span class="x-vh">Partly: </span></span>A diff per worktree</td></tr>
+      <tr><th>Review a PR against what it was for</th><td class="x-us"><span class="st y"><span class="x-vh">Yes: </span></span>Each requirement met, not met or unclear, with evidence</td><td><span class="st p"><span class="x-vh">Partly: </span></span>PR window, file by file</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Copilot code review</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Bugbot and Agent Review</td><td><span class="st p"><span class="x-vh">Partly: </span></span>File by file</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Comment back to the agent</td></tr>
+      <tr><th>Tools that work out of the box</th><td class="x-us"><span class="st y"><span class="x-vh">Yes: </span></span>Parsers, runners, tracer and load tester built in</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Bundled, one IDE per language</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Extensions you pick</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Extensions you pick</td><td><span class="st p"><span class="x-vh">Partly: </span></span>Extensions you pick</td><td><span class="st n"><span class="x-vh">No: </span></span>Not built in</td></tr>
+    </tbody></table></div>
+  <div class="x-c" style="grid-column:1/-1"><p class="x-sec x-mono">Other tools from their own docs, November 2026.</p></div>
+</section>
+<section class="rx-pin" id="example" data-rail="example" data-pin="2" style="height:300vh">
+  <div class="rx-stick"><div class="rx-case on" data-i="0" data-steps="00:00~You ask~“Cap every discount at $50 and add a test.”~0|00:04~Agent edits Pricing.kt~+5 −2 in total(); the BULK20 rule on line 19 is untouched.~1|00:09~“Done, build passes.”~./gradlew test · 3 passed: $50, $200, $400.~2|00:10~Watch mode flags L19~BULK20 starts at exactly $100 (>=), and no test covers it.~3~bug|00:12~Review: R3 unclear~Exactly $100 with BULK20 → no test, no written rule.~3~bug|00:15~Settled~Requirement written, boundary test added, then merged.~0">
+      <div class="x-c x-h"><h2 class="x-hd">The $100 cutoff,<br>caught before merge</h2></div>
+      <div class="x-c x-ch x-rule"><div class="rx-chart"><div class="x-dg"></div>
+        <div class="x-cap"><span class="x-dy"></span><div><b class="x-lab" style="font-weight:400"></b><p class="x-desc"></p></div><span class="x-nv"><button class="prev" aria-label="Previous step">←</button><button class="next" aria-label="Next step">→</button></span></div></div></div>
+      <div class="x-c x-sty"><p>corner-shop asked Claude Code to cap every discount at $50. The build passed. Nobody had written down what an order of exactly $100 should cost.</p><p class="x-lab">What WTFCode did</p><ol class="x-num"><li><span class="x-ci">1</span>Followed the agent edit by edit</li><li><span class="x-ci">2</span>Found the untested boundary on line 19</li><li><span class="x-ci">3</span>Ran the case: total($100.00, BULK20) = $80.00</li><li><span class="x-ci">4</span>Reviewed the PR against the requirement</li></ol><p class="x-lab">Result</p><p class="x-res">An order of exactly $100 got 20% off with nothing saying it should.</p><a class="x-bt" href="#">Read the full mission <span>→</span></a></div>
+    </div><div class="rx-case" data-i="1" data-steps="00:00~“Simplify checkout”~“charge() has too many branches.”~0|00:05~Guard removed~PaymentService.kt: the check on the authorization result is gone.~1|00:07~Bank says: declined~gateway.authorize(order.total) returns declined.~2|00:08~Capture anyway~gateway.capture(authorization.id) runs on the declined authorization.~2~bug|00:11~Draft comment~“Put the guard back and test that a decline never reaches capture.”~3|00:14~Fixed~Guard restored, decline test added.~0">
+      <div class="x-c x-h"><h2 class="x-hd">The card that bounced</h2></div>
+      <div class="x-c x-ch x-rule"><div class="rx-chart"><div class="x-dg"></div>
+        <div class="x-cap"><span class="x-dy"></span><div><b class="x-lab" style="font-weight:400"></b><p class="x-desc"></p></div><span class="x-nv"><button class="prev" aria-label="Previous step">←</button><button class="next" aria-label="Next step">→</button></span></div></div></div>
+      <div class="x-c x-sty"><p>The agent simplified checkout and the build was green. WTFCode followed one declined card through the code that would run after the deploy.</p><p class="x-lab">What WTFCode did</p><ol class="x-num"><li><span class="x-ci">1</span>Showed which code runs after the deploy</li><li><span class="x-ci">2</span>Walked one declined card through it</li><li><span class="x-ci">3</span>Pointed at PaymentService.kt:6</li><li><span class="x-ci">4</span>Drafted the comment, posted only after approval</li></ol><p class="x-lab">Result</p><p class="x-res">A declined card would have been captured and saved as a placed order.</p><a class="x-bt" href="#">Read the full mission <span>→</span></a></div>
+    </div></div>
+</section>
+<section class="rx-sec" id="local" data-rail="local">
+  <div class="x-c x-h"><h2 class="x-hd">Fast because it runs<br>where your code is</h2></div>
+  <div class="x-c x-l3 x-rule">
+    <div class="x-stat"><b>3.3<small>seconds</small></b><p>A 743-file repo indexed on your Mac. After that, diffs open in milliseconds.</p></div>
+    <div class="x-stat"><b>0<small>servers</small></b><p>No server, no Docker, no new editor. Open the folder you already work in.</p></div>
+  </div>
+  <div class="x-c x-r4 x-rule"><p class="x-rh">Your code stays put</p><div class="x-rows">
+    <div><span>Never uploaded</span><span class="x-sec">Index, search, review notes and chat history live in a folder on your Mac. c0x12c never receives your repository.</span></div>
+    <div><span>Not used for training</span><span class="x-sec">We don’t train on your code or your chats.</span></div>
+    <div><span>Nothing auto-posted</span><span class="x-sec">Only the comments you approve go to GitHub, after you confirm.</span></div>
+    <div><span>Your sign-in, or fully local</span><span class="x-sec">A cloud question goes from your Mac straight to the provider, under your sign-in. Or pick a local model in Settings → AI.</span></div>
+    <div><span>SOC 2 Type I</span><span class="x-sec">c0x12c Inc. has a SOC 2 Type I report. <a href="#">Request a copy →</a></span></div>
+  </div></div>
+</section>
+<section class="rx-sec" id="start" data-rail="start">
+  <div class="x-c x-h"><h2 class="x-hd">Keep your agent.<br>WTFCode watches.</h2></div>
+  <div class="x-c x-l3 x-rule x-choices" role="tablist" aria-label="Your agent"><span class="x-ind" aria-hidden="true"></span>
+    <button class="x-choice" role="tab" data-agent="claude" aria-selected="true"><span class="x-nm"><img src="media/logos/claude.svg" alt="" width="18" height="18">Claude Code</span><small>claude</small></button><button class="x-choice" role="tab" data-agent="codex" aria-selected="false"><span class="x-nm"><img src="media/logos/codex.svg" alt="" width="18" height="18">Codex</span><small>codex</small></button><button class="x-choice" role="tab" data-agent="cursor" aria-selected="false"><span class="x-nm"><img src="media/logos/cursor-agent.svg" alt="" width="18" height="18">Cursor Agent</span><small>cursor-agent</small></button>
+    <p class="x-sec x-more"><span class="x-mini" aria-hidden="true"><img src="media/logos/antigravity.svg" alt="" width="14" height="14"><img src="media/logos/copilot.svg" alt="" width="14" height="14"><img src="media/logos/opencode.svg" alt="" width="14" height="14"><img src="media/logos/grok.svg" alt="" width="14" height="14"></span>Or bring Antigravity, Copilot, OpenCode or Grok: any agent that writes to your folder.</p>
+    <a class="x-bt" href="#">Talk to us about teams <span>→</span></a>
+  </div>
+  <div class="x-c x-r4 x-rule"><div class="x-ins-tabs"><span>Install the app (recommended)</span><span>Homebrew</span></div><ol class="x-install">
+    <li><span class="x-ci">1</span><div><p>Download WTFCode for Mac and sign in with Google inside the app.</p><a class="x-bt x-pr" href="#">Download for Mac <span>→</span></a></div></li>
+    <li><span class="x-ci">2</span><div><p>Open the folder you already use in your editor. Every language is indexed at once.</p><code>~/code/corner-shop</code></div></li>
+    <li><span class="x-ci">3</span><div><p>Run your agent as usual, in any terminal. Watch mode follows it.</p><div class="x-term" id="agentTerm"><div class="x-tbar"><i></i><i></i><i></i><span>~/code/corner-shop</span></div><div class="x-tbody" aria-live="polite"><div class="x-tl"><span class="x-pr">$</span> <span id="agentCmd">claude "Cap every discount at $50 and add a test"</span></div><div class="x-tl x-o"></div><div class="x-tl x-o"></div><div class="x-tl x-o"></div><div class="x-tl x-o x-w"><span class="x-wl">wtfcode watch</span> · <span class="x-wk">L19 · exactly $100 · no test</span></div></div></div></div></li>
+    <li><span class="x-ci">N</span><div><p>Ask your first question about the change.</p><code class="x-q">Why does an order of exactly $100 get 20% off with BULK20?</code></div></li>
+  </ol></div>
+</section>
+<section class="rx-sec" id="pricing" data-rail="pricing">
+  <div class="x-c x-h"><h2 class="x-hd">Every feature on both plans.<br>Cancel anytime.</h2></div>
+  <div class="x-c x-l3 x-rule"><p class="x-sec">Pick your plan inside the app.</p><p class="x-sec">Apple silicon · macOS 12+</p><a class="x-bt x-pr" href="#">Download for Mac <span>→</span></a></div>
+  <div class="x-c x-r4 x-rule"><div class="x-cards">
+    <p class="x-hdr">Monthly</p><p class="x-hdr x-w">Yearly <span class="x-save">· save 16%</span></p>
+    <div class="x-card"><div class="x-amt">$4.99 <small>/ month</small></div><p>About the price of a burger. One burger. Not even with fries.</p></div>
+    <div class="x-card"><div class="x-amt">$49.99 <small>/ year</small></div><p>Twelve months for about the price of ten burgers.</p></div>
+  </div></div>
+</section>
+<section class="rx-faq" id="faq" data-rail="faq">
+  <div class="x-c x-art"><canvas id="pc" role="img" aria-label="Glyph-tile drawing of an old computer with a mug, keyboard and mouse. On its screen: wtfcode watch flags line 19, run all starts every service, review marks R3 unclear."></canvas></div>
+  <div class="x-c x-r4"><h2 class="x-hd">FAQs</h2>
+    <details class="x-qa" open><summary>Where does my code go, and can I use it on my company’s repo?</summary><p>It stays on your Mac. When you ask a cloud model, the question and the excerpts it needs go straight to that provider under your own sign-in. If your company limits providers, pick an approved one or a local model.</p></details>
+    <details class="x-qa"><summary>How do I know an explanation is right?</summary><p>Whatever the code, the index or Git can answer is computed, not generated: call graphs, diffs, the tests that moved with a function. The model writes prose on top and links back to the lines it cites.</p></details>
+    <details class="x-qa"><summary>Which models does it use?</summary><p>The coding agent you’re already signed in to, or a local model through Ollama or LM Studio. Indexing, search, the call map and review diffs work with no model at all.</p></details>
+    <details class="x-qa"><summary>Will it keep up with our monorepo?</summary><p>Open the top folder and every language is indexed at once. Run all finds each project by its manifest and starts them together.</p></details>
+    <details class="x-qa"><summary>Why not just read the diff on GitHub or in my editor?</summary><p>Keep both. A diff shows the lines that changed; WTFCode shows who calls them, which tests moved with them, and which branch a real input takes.</p></details>
+    <details class="x-qa"><summary>Who decides what gets posted to a pull request?</summary><p>You do. WTFCode drafts findings; it sends only the comments you approve, after you confirm.</p></details>
+  </div>
+</section>
+<section class="rx-sec" id="about" data-rail="about">
+  <div class="x-c x-h"><h2 class="x-hd">WTFCode is built for engineers<br>who sign the merge</h2></div>
+  <div class="x-c x-l3 x-rule x-letter">
+    <p class="x-sec">Agents write code faster than any of us ever did. Suddenly there are three PRs open and I’m skimming summaries instead of reading code.</p>
+    <p class="x-sec">Speed isn’t the problem anymore. Correctness is. My name’s on the merge. So we built wtfcode: not another agent, a sidekick to watch Claude Code work and read each change in context.</p>
+    <cite>— Chan · <a href="#">read the letter →</a></cite>
+    <div class="x-team" aria-label="Team">
+      <div><img src="media/people/chan-ninja.webp" alt=""><b>Chan</b><span>Merge Explainer</span></div><div><img src="media/people/dai-ninja.webp" alt=""><b>Dai</b><span>Syntax Trees</span></div><div><img src="media/people/ken-ninja.webp" alt=""><b>Ken</b><span>Visualizer</span></div><div><img src="media/people/kai-ninja.webp" alt=""><b>Kai</b><span>Tooling</span></div><div><img src="media/people/danny-ninja.webp" alt=""><b>Danny</b><span>AI</span></div>
+    </div>
+  </div>
+  <div class="x-c x-r4 x-rule"><div class="x-ft">
+    <p class="x-hdr">From skimming</p><p class="x-hdr x-w">To knowing</p>
+    <div class="x-col x-from"><div class="x-row">Don’t just skim the agent’s summary<span class="x-ci">→</span></div><div class="x-row">Don’t just trust green tests<span class="x-ci">→</span></div><div class="x-row">Don’t just ask the agent if it’s done<span class="x-ci">→</span></div></div>
+    <div class="x-col x-to"><div class="x-row">Read each change beside the code it touches</div><div class="x-row">Ask what happens when the bank says no, and see the branch it takes</div><div class="x-row">Check it against what it was for, before your name goes on the merge</div></div>
+  </div></div>
+</section>
+<footer class="rx-foot">
+  <div class="x-c x-h"><h2 class="x-hd">Get WTFCode.<br>Explain your next merge.</h2></div>
+  <div class="x-c x-mk x-rule"><div><svg viewBox="0 0 512 512" aria-hidden="true"><use href="#nhead"/></svg></div></div>
+  <div class="x-c x-lk x-rule"><a href="#">Download</a><a href="#">Docs</a><a href="#how">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><a href="#">The letter</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">SOC 2 report</a></div>
+  <div class="x-c x-ac x-rule"><a class="x-bt x-pr" href="#">Download for Mac <span>→</span></a></div>
+  <div class="x-c x-cp x-mono">© c0x12c Inc. · Mockup · 08/12/2026</div>
+</footer>
+</div>
+</div>
+</main>
+
+
+
+
+<script src="media/glyph-ninja.js"></script>
+<script src="media/oncall-px.js"></script>
+<script src="media/pixel-pc.js" defer></script>
+<script>
+
+/* ================= STORY ENGINE =================
+   One sticky stage. Scroll = film time. Each scene draws in a 1600×900 world,
+   a camera (cx, cy, zoom) frames it, and the frame is rendered as glyph cells.
+   Ninja uses only 2 hues (teal + violet); environment is neutral; red = the bug. */
+const COL = { A:'#2dd4bf', A2:'#14b8a6', B:'#a78bfa', B2:'#7c5ce0', W:'#f0fdfa', N:'#4a5759', D:'#1e2a2a', L:'#9fb3b6', R:'#ff5a5f', G:'#4ade80', K:'#000000' };
+const SNAP = Object.entries(COL).map(([k,h])=>[k,parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+const SHADE = { A:['#2dd4bf','#14b8a6','#5eead4'], A2:['#14b8a6','#0d9488','#2dd4bf'], B:['#a78bfa','#8b5cf6','#c4b5fd'], B2:['#7c5ce0','#6d4fd1','#8b5cf6'],
+  W:['#f0fdfa'], N:['#4b5a5c','#56676a'], L:['#a9bcbf','#c3d2d4'], R:['#ff5a5f','#ff7478'], G:['#4ade80'] };
+const TILE = { A:'rgba(20,60,70,.5)', A2:'rgba(20,60,70,.5)', B:'rgba(60,40,110,.45)', B2:'rgba(60,40,110,.45)', R:'rgba(90,20,22,.5)', G:'rgba(20,70,40,.45)' };
+const CHARS = "`.:;!t%oX8S#@";
+const ENV_N = "-=:+-=·:", ENV_L = "o0@o0O", DENSE_R = "8X#%@";
+
+const story=document.getElementById('story'), stage=document.getElementById('stage'), cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const bgc=document.getElementById('bgc'), off=document.createElement('canvas'), g=off.getContext('2d',{willReadFrequently:true});
+const vc=document.createElement('canvas'), vx=vc.getContext('2d');   // the ninja is drawn here as a vector first…
+const ns=document.createElement('canvas'), nsx=ns.getContext('2d',{willReadFrequently:true});   // …then sampled into its own, finer glyph grid
+let nCell,ncols,nrows,nseed,nglyph;
+function setNCell(n){ if(n===nCell) return; nCell=n; ncols=Math.ceil(W/nCell); nrows=Math.ceil(H/nCell); ns.width=ncols; ns.height=nrows;
+  nseed=Float32Array.from({length:ncols*nrows},()=>Math.random()); nglyph=Uint8Array.from(nseed,s=>Math.floor(s*12)); }
+const gc=document.createElement('canvas'), gx=gc.getContext('2d');   // the agents: clean vector, no glyph cells
+const $=id=>document.getElementById(id);
+let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,cell,cols,rows,dpr,seeds,glyph,portrait,s0,bgGrid,ninjaCell, cam={s:1,ox:0,oy:0}, particles=[];
+
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), lerp=(a,b,k)=>a+(b-a)*k, ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+const seg=(q,a,b)=>clamp((q-a)/(b-a));
+
+function resize(){
+  const r=stage.getBoundingClientRect(); dpr=Math.min(2,devicePixelRatio||1);
+  W=r.width; H=r.height; cv.width=W*dpr; cv.height=H*dpr; portrait = W < H;
+  cell = W<700 ? 10 : 15; cols=Math.ceil(W/cell); rows=Math.ceil(H/cell); off.width=cols; off.height=rows;
+  s0 = portrait ? (rows/900)*0.62 : Math.min(cols/1600, rows/820);
+  seeds=Float32Array.from({length:cols*rows},()=>Math.random()); glyph=Uint8Array.from(seeds,s=>Math.floor(s*CHARS.length));
+  bgGrid=GN.grid(cols,rows,cell,dpr); ninjaCell=new Uint8Array(cols*rows);
+  bgc.width=cv.width; bgc.height=cv.height; vc.width=cv.width; vc.height=cv.height; gc.width=cv.width; gc.height=cv.height;
+  nCell=0; setNCell(Math.max(6,Math.round(cell*.6))); bgc.getContext('2d').drawImage(bgGrid,0,0);
+}
+function setCam(cx,cy,z){ const s=s0*z; cam={s,ox:cols/2-cx*s,oy:rows/2-cy*s}; g.setTransform(s,0,0,s,cam.ox,cam.oy); const k=cell*dpr; vx.setTransform(s*k,0,0,s*k,cam.ox*k,cam.oy*k); gx.setTransform(s*k,0,0,s*k,cam.ox*k,cam.oy*k); }
+const toScreen=(x,y)=>[(x*cam.s+cam.ox)*cell,(y*cam.s+cam.oy)*cell];
+
+/* ---------- chibi ninja, vector ----------
+   Drawn on its own full-resolution layer (vx), same camera as the glyph grid.
+   Look follows the mascot reference: big rounded hood, dark headband with two tails,
+   skin eye band with round eyes, stubby outlined limbs, crossed sash (brand teal). */
+const NC={ink:'#06080d',navy:'#35415b',navyD:'#283249',hi:'#62708e',band:'#151a24',skin:'#f2cb98',skinD:'#de9f71',sash:'#2dd4bf',sashD:'#12a594',rim:'rgba(190,215,255,.34)',steel:'#c9d3e2',hilt:'#e3c15a',mask:'#2b97ff',maskD:'#1f7fe0'};
+// almond eye hole, as in the WTFCode logo
+function almond(c,cx,cy,w,h){ c.beginPath(); c.moveTo(cx-w,cy-h*.25); c.quadraticCurveTo(cx,cy-h*1.05,cx+w,cy-h*.25); c.quadraticCurveTo(cx+w*.1,cy+h*1.25,cx-w,cy-h*.25); c.closePath(); }
+const CN=(()=>{
+  const BS=.7, S=p=>[p[0]*BS,p[1]*BS];
+  function stroke(c,pts,w,col){ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) c.lineTo(pts[i][0],pts[i][1]); c.stroke(); }
+  function headPath(c,H,R){ c.beginPath(); c.roundRect(H[0]-R-2,H[1]-R,2*R+4,2*R-2,[R,R,R*.78,R*.78]); }
+  function tails(c,H,R,t){
+    const pts=k=>{ const a=[]; for(let i=0;i<=9;i++){ a.push([H[0]-R*.86-i*7.5-k*3, H[1]-14+k*10+i*1.4+Math.sin(t*3.2-i*.55+k*1.4)*i*1.2]); } return a; };
+    for(const pass of [0,1,2]) for(let k=0;k<2;k++){ const a=pts(k);
+      for(let i=1;i<a.length;i++){ const w=Math.max(4,13-i*.9); stroke(c,[a[i-1],a[i]], pass===0?w+11:pass===1?w+6:w, pass===0?NC.rim:pass===1?NC.ink:(k?NC.maskD:NC.mask)); } }
+  }
+  function draw(c,P,t,o={}){
+    const H=GN.headC(P), R=44;
+    const n=S(P.n),p=S(P.p),le=S(P.le),lh=S(P.lh),re=S(P.re),rh=S(P.rh),lk=S(P.lk),lf=S(P.lf),rk=S(P.rk),rf=S(P.rf);
+    const m=[(n[0]+p[0])/2,(n[1]+p[1])/2+4];
+    c.lineCap='round'; c.lineJoin='round';
+    const far=[[[p,lk,lf],20],[[n,le,lh],15]], torso=[[n,p],40];
+    // rim light + outline for the whole silhouette, then fills
+    for(const [pts,w] of [...far,torso,[[p,rk,rf],20],[[n,re,rh],15]]) stroke(c,pts,w+14,NC.rim);
+    c.fillStyle=NC.rim; c.beginPath(); c.ellipse(m[0],m[1],33,30,0,0,7); c.fill();
+    tails(c,H,R,t);
+    for(const [pts,w] of [...far,torso]) stroke(c,pts,w+7,NC.ink);
+    c.fillStyle=NC.ink; c.beginPath(); c.ellipse(m[0],m[1],31.5,28.5,0,0,7); c.fill();
+    stroke(c,far[0][0],20,NC.navyD); stroke(c,far[1][0],15,NC.navyD);
+    c.fillStyle=NC.navyD; c.beginPath(); c.arc(lh[0],lh[1],8,0,7); c.fill();
+    stroke(c,[n,p],40,NC.navy); c.fillStyle=NC.navy; c.beginPath(); c.ellipse(m[0],m[1],28,25,0,0,7); c.fill();
+    // crossed sash + belt, along the torso axis
+    const dx=p[0]-n[0], dy=p[1]-n[1], L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, vx=-uy, vy=ux;
+    const at=(a,b)=>[m[0]+ux*a+vx*b, m[1]+uy*a+vy*b];
+    c.lineCap='butt';
+    stroke(c,[at(-16,-17),at(12,17)],7,NC.sashD); stroke(c,[at(-16,17),at(12,-17)],7,NC.sash);
+    stroke(c,[at(17,-24),at(17,24)],7,NC.band);
+    c.lineCap='round';
+    if(o.blade!=null){ const a=o.blade; stroke(c,[rh,[rh[0]+Math.cos(a)*150,rh[1]+Math.sin(a)*150]],10,NC.ink); stroke(c,[rh,[rh[0]+Math.cos(a)*150,rh[1]+Math.sin(a)*150]],5,NC.steel); }
+    for(const [pts,w,col] of [[[p,rk,rf],20,NC.navy],[[n,re,rh],15,NC.navy]]){ stroke(c,pts,w+7,NC.ink); stroke(c,pts,w,col); }
+    c.fillStyle=NC.ink; c.beginPath(); c.arc(rh[0],rh[1],12,0,7); c.fill(); c.fillStyle=NC.navy; c.beginPath(); c.arc(rh[0],rh[1],8.5,0,7); c.fill();
+    // hood
+    headPath(c,H,R); c.lineWidth=9; c.strokeStyle=NC.rim; c.stroke(); c.fillStyle=NC.navy; c.fill();
+    c.save(); headPath(c,H,R); c.clip();
+    c.fillStyle=NC.navyD; c.beginPath(); c.ellipse(H[0]+16,H[1]+30,R*1.1,R*.7,-.4,0,7); c.fill();
+    const lk2=6+(o.look||0)*5;
+    c.fillStyle=NC.mask; c.beginPath(); c.roundRect(H[0]-R-8+lk2,H[1]-16,2*R+8,36,18); c.fill();   // the logo's blue mask
+    const sq=o.squint??1;
+    for(const ex of [-15,15]){ c.fillStyle=NC.ink; almond(c,H[0]+ex+lk2,H[1]+3,10,8*sq); c.fill();
+      c.fillStyle='#fff'; c.beginPath(); c.arc(H[0]+ex+lk2+3,H[1]+1,2,0,7); c.fill(); }
+    c.fillStyle=NC.hi; c.beginPath(); c.ellipse(H[0]-20,H[1]-33,11,5,-.45,0,7); c.fill();
+    c.restore();
+    headPath(c,H,R); c.lineWidth=4.5; c.strokeStyle=NC.ink; c.stroke();
+  }
+  return {draw};
+})();
+
+/* ---------- ninja poses ---------- */
+const POSE = {
+  stand:{h:[0,-176],n:[0,-152],p:[0,-96],le:[-20,-122],lh:[-26,-92],re:[20,-122],rh:[26,-92],lk:[-12,-50],lf:[-16,0],rk:[12,-50],rf:[16,0]},
+  peek:{h:[10,-170],n:[5,-146],p:[-4,-96],le:[-22,-124],lh:[-10,-104],re:[36,-150],rh:[22,-184],lk:[-12,-50],lf:[-18,0],rk:[12,-50],rf:[16,0]},
+  peekLean:{h:[22,-160],n:[12,-138],p:[-4,-94],le:[-14,-118],lh:[2,-98],re:[44,-146],rh:[32,-176],lk:[-12,-50],lf:[-18,0],rk:[12,-50],rf:[16,0]},
+  crouch:{h:[14,-118],n:[8,-98],p:[-6,-58],le:[-18,-80],lh:[-30,-56],re:[26,-80],rh:[40,-60],lk:[22,-34],lf:[-18,0],rk:[-26,-30],rf:[18,0]},
+  dive:{h:[58,-92],n:[36,-90],p:[-12,-86],le:[64,-104],lh:[96,-104],re:[64,-80],rh:[98,-82],lk:[-44,-96],lf:[-78,-100],rk:[-42,-78],rf:[-76,-72]},
+  land:{h:[6,-128],n:[4,-106],p:[-4,-62],le:[-34,-96],lh:[-52,-80],re:[34,-96],rh:[52,-80],lk:[-26,-30],lf:[-32,0],rk:[26,-30],rf:[32,0]},
+  jump:{h:[0,-150],n:[0,-128],p:[0,-86],le:[-26,-116],lh:[-18,-148],re:[26,-116],rh:[18,-148],lk:[-22,-92],lf:[-12,-58],rk:[22,-92],rf:[12,-58]},
+  sneakA:{h:[30,-122],n:[20,-104],p:[-6,-70],le:[34,-82],lh:[54,-66],re:[0,-86],rh:[-16,-72],lk:[18,-36],lf:[32,0],rk:[-24,-32],rf:[-36,0]},
+  sneakB:{h:[30,-120],n:[20,-102],p:[-6,-68],le:[20,-84],lh:[36,-70],re:[12,-84],rh:[2,-66],lk:[-8,-36],lf:[-4,0],rk:[16,-34],rf:[10,0]},
+  hide:{h:[0,-176],n:[0,-152],p:[0,-96],le:[-30,-140],lh:[-46,-118],re:[30,-140],rh:[46,-118],lk:[-12,-50],lf:[-14,0],rk:[12,-50],rf:[14,0]},
+  sit:{h:[-6,-132],n:[-6,-110],p:[-12,-58],le:[12,-80],lh:[42,-74],re:[16,-86],rh:[48,-80],lk:[30,-58],lf:[32,-4],rk:[28,-56],rf:[28,0]},
+};
+function mix(a,b,k){ const o={}; for(const j in a) o[j]=[lerp(a[j][0],b[j][0],k),lerp(a[j][1],b[j][1],k)]; return o; }
+function ninja(x,y,sc,pose,t,dir=1,o={}){
+  const P=typeof pose==='string'?POSE[pose]:pose;
+  vx.save(); vx.translate(x,y); if(o.rot) vx.rotate(o.rot); vx.scale(sc*dir,sc); if(o.alpha!=null) vx.globalAlpha=o.alpha;
+  CN.draw(vx,P,t,o); vx.restore();
+}
+// seated, seen from behind (over the shoulder): hood back, headband knot + tails, sash X across the back, no face
+function ninjaBack(x,y,sc,t,reach=0,settle=1){
+  const c=vx; c.save(); c.translate(x,y); c.scale(sc,sc); c.lineCap='round'; c.lineJoin='round';
+  const L=(pts,w,col)=>{ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(pts[0][0],pts[0][1]); for(const p of pts.slice(1)) c.lineTo(p[0],p[1]); c.stroke(); };
+  const dy=(1-settle)*-14, H=[0,-122+dy], R=44;
+  const lA=[[-28,-82+dy],[-50,-64+dy],[-30,-84+dy]];                       // far arm, mostly behind the body
+  const rA=[[28,-82+dy],[lerp(50,58,reach),lerp(-62,-80,reach)+dy],[lerp(36,78,reach),lerp(-82,-106,reach)+dy]];
+  // rim + outline
+  L(lA,29,NC.rim); L(rA,29,NC.rim);
+  c.fillStyle=NC.rim; c.beginPath(); c.roundRect(-43,-96+dy,86,64-dy,[30,30,16,16]); c.fill();
+  L(lA,22,NC.ink); L(lA,15,NC.navyD);
+  c.fillStyle=NC.ink; c.beginPath(); c.roundRect(-40,-93+dy,80,60-dy,[28,28,14,14]); c.fill();
+  c.fillStyle=NC.navy; c.beginPath(); c.roundRect(-36,-89+dy,72,54-dy,[25,25,12,12]); c.fill();
+  c.fillStyle=NC.navyD; c.beginPath(); c.roundRect(4,-89+dy,32,54-dy,[0,25,12,0]); c.fill();   // shade on the far side
+  // sash crossing the back + belt
+  c.lineCap='butt'; L([[-30,-84+dy],[26,-46]],7,NC.sashD); L([[30,-84+dy],[-26,-46]],7,NC.sash); L([[-36,-42],[36,-42]],8,NC.band); c.lineCap='round';
+  // near arm reaching for the laptop
+  L(rA,22,NC.ink); L(rA,15,NC.navy);
+  const h=rA[2]; c.fillStyle=NC.ink; c.beginPath(); c.arc(h[0],h[1],12,0,7); c.fill(); c.fillStyle=NC.navy; c.beginPath(); c.arc(h[0],h[1],8.5,0,7); c.fill();
+  // hood from behind: all cloth, headband wraps round, knot in the middle
+  const hp=()=>{ c.beginPath(); c.roundRect(H[0]-R-2,H[1]-R,2*R+4,2*R-2,[R,R,R*.78,R*.78]); };
+  hp(); c.lineWidth=9; c.strokeStyle=NC.rim; c.stroke(); c.fillStyle=NC.navy; c.fill();
+  c.save(); hp(); c.clip();
+  c.fillStyle=NC.navyD; c.beginPath(); c.ellipse(H[0]+22,H[1]+26,R*1.05,R*.75,-.3,0,7); c.fill();
+  c.fillStyle=NC.mask; c.fillRect(H[0]-R-6,H[1]-16,2*R+12,30);
+  c.fillStyle=NC.hi; c.beginPath(); c.ellipse(H[0]-18,H[1]-33,12,5,-.4,0,7); c.fill();
+  c.restore();
+  hp(); c.lineWidth=4.5; c.strokeStyle=NC.ink; c.stroke();
+  // knot + two tails hanging down the back, swaying a little
+  const K=[H[0]+2,H[1]-1];
+  for(const pass of [0,1,2]) for(let k=0;k<2;k++){ let px=K[0], py=K[1];
+    for(let i=1;i<=7;i++){ const nx=K[0]+(k?1:-1)*(4+i*2.2)+Math.sin(t*2.6-i*.6+k)*i*.9, ny=K[1]+i*8.5, w=Math.max(4,11-i);
+      L([[px,py],[nx,ny]], pass===0?w+9:pass===1?w+5:w, pass===0?NC.rim:pass===1?NC.ink:(k?NC.maskD:NC.mask)); px=nx; py=ny; } }
+  for(const sx of [-1,1]){ c.fillStyle=NC.ink; c.beginPath(); c.ellipse(K[0]+sx*10,K[1],12,8,sx*.4,0,7); c.fill(); c.fillStyle=NC.mask; c.beginPath(); c.ellipse(K[0]+sx*10,K[1],8,5,sx*.4,0,7); c.fill(); }
+  c.fillStyle=NC.ink; c.beginPath(); c.arc(K[0],K[1],7,0,7); c.fill(); c.fillStyle=NC.maskD; c.beginPath(); c.arc(K[0],K[1],4.5,0,7); c.fill();
+  c.restore();
+}
+// world position of the head, for reaction marks
+function headAt(x,y,sc,P,dir){ P=typeof P==='string'?POSE[P]:P; const h=GN.headC(P); return [x+h[0]*sc*dir, y+(h[1]-40)*sc]; }
+function bang(x,y,sz){ const c=vx, r=sz*.95, cy=y-sz*.9; c.fillStyle=NC.ink; c.beginPath(); c.arc(x,cy,r+sz*.12,0,7); c.fill(); c.fillStyle='#9796ff'; c.beginPath(); c.arc(x,cy,r,0,7); c.fill();
+  c.fillStyle=NC.ink; c.beginPath(); c.roundRect(x-sz*.13,cy-r*.62,sz*.26,r*.8,sz*.1); c.fill(); c.beginPath(); c.arc(x,cy+r*.48,sz*.15,0,7); c.fill();
+}
+
+/* ---------- sets ----------
+   The environment is real HTML (#world) in the same world units as the canvas, moved by the same camera.
+   Screens reuse the product's own recordings (Watch mode, Superlog, Code review) inside window chrome.
+   Only the ninja, the agents and the effects are glyph cells. */
+const world=$('world');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const KW=new Set(['package','object','val','fun','if','return','class','import','fn','let','const']);
+function hl(src){   // tiny highlighter: comments, strings, keywords, calls
+  if(/^\s*(\/\/|\/\*\*)/.test(src)) return '<span class="cm">'+esc(src)+'</span>';
+  return src.replace(/('[^']*'|"[^"]*")|([A-Za-z_]\w*)(?=\()|([A-Za-z_]\w*)|([^'"A-Za-z_]+)/g,(m,s,fn,w,o)=>
+    s?'<span class="st">'+esc(s)+'</span>' : fn?'<span class="fn">'+fn+'</span>' : w?(KW.has(w)?'<span class="kw">'+w+'</span>':w) : esc(o));
+}
+const box=(x,y,w,h)=>`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+const winTop=(title,right='')=>`<div class="tb"><i></i><i></i><i></i><span class="tt">${title}</span><span class="tr">${right}</span></div>`;
+const setTxt=(el,s)=>{ if(el.textContent!==s) el.textContent=s; };
+function scrub(v,tt){ if(v && v.readyState>=1 && v.duration){ tt=clamp(tt,0,v.duration-.05); if(Math.abs(v.currentTime-tt)>.05) v.currentTime=tt; } }
+// occlusion: the ninja is drawn on a canvas above the UI, so cut it where a window or a wall should hide it
+function hideBehind(x,y,w,h){ for(const c of [g,vx]){ c.save(); c.globalCompositeOperation='destination-out'; c.fillStyle='#000'; c.fillRect(x,y,w,h); c.restore(); } }
+function hidePoly(pts){ for(const c of [g,vx]){ c.save(); c.globalCompositeOperation='destination-out'; c.fillStyle='#000'; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.fill(); c.restore(); } }
+
+/* scene 1–2: the real Watch mode recording. Line 19 of Pricing.kt sits at a fixed spot in it. */
+const IDE={x:400,y:120,w:1000,h:607}, VID={x:400,y:164,w:1000,h:562.5};
+const L19={x:VID.x+VID.w*.292, y:VID.y+VID.h*.6116, w:VID.w*.33, h:VID.h*.026};   // y = centre of the row   // `if (code == "BULK20" && subtotal.cents >= BULK_FROM.cents)`
+const VT_END=5.4;
+
+/* scene 3–4: corner-shop as an isometric block plan. Floor coords (u, v), height z. */
+const OX=380, OY=60, IC=.866, IS=.5, BH=170;
+const P=(u,v,z=0)=>[OX+(u-v)*IC, OY+(u+v)*IS-z];
+const SVCS=[
+  {name:'storefront',alt:'Superlog merged timeline: storefront, gateway, pricing and ledger log lines',lang:'ts',code:['cart.total = $100.00','code = "BULK20"','POST /checkout'],foot:'● running · 200'},
+  {name:'gateway',alt:'Live wire map: storefront calls gateway, gateway calls pricing and ledger',lang:'go',code:['POST /checkout','→ pricing.total(cart)','→ ledger.post(order)'],foot:'● running · 12 req/min'},
+  {name:'pricing',alt:'Pricing.kt in Watch mode, line 19 marked',lang:'kt',code:['discount(subtotal, code)','cents >= BULK_FROM','  return percent(20)'],foot:'$100.00 + BULK20 → ? no test',bad:1},
+  {name:'ledger',alt:'ledger runner lane: posted entry #1041',lang:'rs',code:['post(order)','amount: 80.00','discount: 20.00'],foot:'order_1041 · $80.00'},
+  {name:'control room',alt:'WTFCode codebase map with all five runners running',lang:'',code:['wtfcode watch','4 services · 2 agents','agent edit · Pricing.kt'],foot:'door · east',ctl:1},
+].map((s,i)=>Object.assign(s,{u0:i*360,u1:i*360+280,v0:0,v1:220}));
+const MOD_AT={0:0,1:.5,2:.66,3:.93};
+const RED_PT=(()=>{ const [X,Y]=P(SVCS[2].u0,220,BH); return [X+IC*80, Y+IS*80+84]; })();
+const ROUTE_V=330;
+const isoM=(a,b,c,d,[x,y])=>`transform:matrix(${a},${b},${c},${d},${x.toFixed(1)},${y.toFixed(1)})`;
+function blockSil(b){ return [P(b.u0,b.v1,0),P(b.u1,b.v1,0),P(b.u1,b.v0,0),P(b.u1,b.v0,BH),P(b.u0,b.v0,BH),P(b.u0,b.v1,BH)]; }
+
+const CMD='an order of exactly $100 uses BULK20';
+const OUT=[['Reviewing against 1 requirement…',''],['R1 · storefront → gateway → pricing → ledger',''],['R1 unclear · no test covers exactly $100 (Pricing.kt:19)','bad'],['Explaining Pricing.discount line by line…','ok']];
+const KEYS=['QWERTYUIOP[]',"ASDFGHJKL;'↵",'ZXCVBNM,./⇧⌫'];
+const FACE_CODE=['    if (code == "WELCOME10") {','      return subtotal.percent(10)','    }','    if (code == "BULK20" && subtotal.cents >= BULK_FROM.cents) {','      return subtotal.percent(20)','    }','    return Money.ZERO','  }',''];
+const FACE_RED=3;
+
+function buildWorld(){
+  const ide=`<div class="grp" data-s="0,1"><div class="win wm" style="${box(IDE.x,IDE.y,IDE.w,IDE.h)}">${winTop('WTFCode · Watch mode · Pricing.kt','<span id="ideAgent">Claude Code · working</span>')}
+      <video id="vWatch" src="media/watch-pricing.mp4" poster="media/watch-pricing.jpg" muted playsinline preload="auto"></video></div>
+    <div class="l19" id="l19" style="${box(L19.x-8,L19.y-L19.h/2-3,L19.w+16,L19.h+6)}"><span>no test for<br>exactly $100 →</span></div></div>`;
+  const floor=[P(-60,232),P(1800,232),P(1800,440),P(-60,440)].map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+  const route=[P(140,ROUTE_V),P(1590,ROUTE_V)].map(p=>p.join(',')).join(' ');
+  const sys=`<div class="grp iso" data-s="2,3">
+    <svg class="isofloor" width="1600" height="900" viewBox="0 0 1600 900"><defs><filter id="shb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter><filter id="aob" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter><radialGradient id="spg"><stop offset="0" stop-color="#9fc4cc" stop-opacity=".16"/><stop offset="1" stop-color="#9fc4cc" stop-opacity="0"/></radialGradient></defs><polygon class="fl0" points="${floor}"/>${SVCS.map(b=>{ const F=(L)=>L.map(([u,v])=>P(u,v).map(n=>n.toFixed(1)).join(',')).join(' ');
+      return `<polygon class="shd" filter="url(#shb)" points="${F([[b.u0+30,b.v0+40],[b.u1+70,b.v0+40],[b.u1+70,b.v1+90],[b.u0+30,b.v1+90]])}"/>`   // cast shadow, falling back and right, away from the light
+        + `<polygon class="ao" filter="url(#aob)" points="${F([[b.u0-4,b.v0-4],[b.u1+6,b.v0-4],[b.u1+6,b.v1+8],[b.u0-4,b.v1+8]])}"/>`   // contact shadow where the block meets the floor
+        + (()=>{ const [x,y]=P((b.u0+b.u1)/2,b.v1+70); return `<ellipse class="spill" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="190" ry="70" fill="url(#spg)"/>`; })();   // the screen's light on the floor in front of it
+    }).join('')}</svg>
+    <svg class="cones" width="1600" height="900" viewBox="0 0 1600 900"><defs>${[0,1,2,3].map(k=>`<radialGradient id="cg${k}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"><stop offset="0" stop-color="#dbe7e9" stop-opacity=".16"/><stop offset=".55" stop-color="#dbe7e9" stop-opacity=".06"/><stop offset="1" stop-color="#dbe7e9" stop-opacity="0"/></radialGradient>`).join('')}</defs>${[0,1,2,3].map(k=>`<polygon fill="url(#cg${k})"/>`).join('')}</svg>
+    <svg class="route" width="1600" height="900" viewBox="0 0 1600 900"><polyline points="${route}"/>${'<circle r="4.5"/>'.repeat(6)}</svg>
+    <div id="a1A" style="position:absolute"></div>
+    ${SVCS.map((b,i)=>`<div class="blk${b.ctl?' ctl':''}" id="mod${i}">
+      <div class="face top" style="${box(0,0,b.u1-b.u0,b.v1-b.v0)};${isoM(IC,IS,-IC,IS,P(b.u0,b.v0,BH))}"><b>${b.name}</b></div>
+      <div class="face side" style="${box(0,0,b.v1-b.v0,BH)};${isoM(-IC,IS,0,1,P(b.u1,b.v0,BH))}"></div>
+      <div class="face front" style="${box(0,0,b.u1-b.u0,BH)};${isoM(IC,IS,0,1,P(b.u0,b.v1,BH))}">
+        <div class="mh">${b.lang?`<span class="lg">${b.lang}</span>`:''}${b.name}<span class="ck">✓</span></div>
+        <div class="shot"><img src="media/iso-${b.ctl?'control':b.name}.jpg" alt="${b.alt}" loading="eager" decoding="async">${b.bad!=null?'<div class="ml bad" aria-hidden="true"></div>':''}</div></div></div>`).join('')}
+</div>`;
+  const room=`<div class="grp" data-s="4">
+    <svg class="cone" width="1600" height="900" viewBox="0 0 1600 900"><defs><linearGradient id="cg" x1="1" x2="0"><stop offset="0" stop-color="#c3d2d4" stop-opacity=".5"/><stop offset="1" stop-color="#c3d2d4" stop-opacity="0"/></linearGradient></defs><polygon id="coneP" fill="url(#cg)" points=""/></svg>
+    <div class="win mon" style="${box(320,-10,960,578)}">${winTop('WTFCode · Superlog · every runner','<em>● live</em>')}<video id="vLog" src="media/scrub-superlog.mp4" muted playsinline preload="auto"></video></div>
+    <div class="wlab" style="left:320px;top:-44px">agents' wall · <b>they watch the logs</b></div>
+    <div class="floor" style="${box(40,768,1520,4)}"></div>
+    <div class="door" style="${box(120,470,150,300)}"><span class="dl" id="doorL">door</span><div class="dp" id="doorP"></div></div>
+    <div class="desk" style="${box(600,640,560,18)}"></div><div class="leg" style="${box(620,658,14,112)}"></div><div class="leg" style="${box(1126,658,14,112)}"></div>
+    <div class="chair" id="chair"><div style="${box(718,712,144,14)}"></div><div style="${box(784,726,12,34)}"></div><div style="${box(734,758,112,8)}"></div><div style="${box(730,764,12,6)}"></div><div style="${box(838,764,12,6)}"></div></div>
+    <div class="lapb" style="${box(780,626,190,14)}"></div>
+    <div class="lap" id="lap" style="left:790px;width:170px;top:626px;height:0"><div>WTFCode</div><div class="dim" id="lapW">review ▌</div></div></div>`;
+  const term=`<div class="grp td" data-s="5"><div class="td-floor" style="${box(-2600,-1800,6800,4800)}"></div>
+    <div class="td-desk" style="${box(-420,60,2440,1300)}"></div>
+    <div class="td-lap" style="${box(520,300,560,380)}"><div class="td-base"><div class="td-track"></div><div class="td-kb">${KEYS.map((r,ri)=>[...r].map((k,c)=>`<div class="key tk" data-k="${k}" style="${box(4+c*42+(ri%2)*10,ri*50,38,44)}">${k}</div>`).join('')).join('')}<div class="key tk" data-k=" " style="${box(110,150,290,44)}"></div></div></div>
+      <div class="td-lid" id="tdLid"><div class="td-out"><span class="logo"></span></div>
+        <div class="td-in"><div class="td-scr"><video id="vReq" src="media/scrub-code-review.mp4" muted playsinline preload="auto" aria-hidden="true"></video></div></div></div></div></div>`;
+  const FK=1.5, FP=18.733, lineTop=n=>102+(n-1)*FP-FP/2, FT=lineTop(11);   // frame at 1280 px wide: line 1 centred at y 102, 18.7 px per line
+  const face=`<div class="grp" data-s="7"><div id="eyesA" style="position:absolute;${box(330,335,1000,270)}"></div><div class="win face fv" style="${box(-900,120,840,620)}">${winTop('<span id="fT">Pricing.kt</span>','Watch mode · recorded')}
+      <div class="fvw"><img src="media/watch-pricing-l19.jpg" alt="Pricing.kt in Watch mode, lines 11 to 27" style="width:${1280*FK}px;left:${-262*FK}px;top:${-FT*FK}px">
+      ${FACE_CODE.map((l,i)=>`<div class="fl${i===FACE_RED?' del':''}" id="fl${i}" style="top:${(lineTop(16+i)-FT)*FK}px;height:${FP*FK}px"></div>`).join('')}</div></div></div>`;
+  world.innerHTML=ide+sys+room+term+face;
+  world._grp=[...world.querySelectorAll('.grp')].map(el=>({el,s:el.dataset.s.split(',').map(Number)}));
+  world._keys=[...world.querySelectorAll('.key')]; world._pk=[...world.querySelectorAll('.route circle')];
+  world._mods=SVCS.map((_,i)=>$('mod'+i)); world._cones=[...world.querySelectorAll('.cones polygon')]; world._cg=[...world.querySelectorAll('.cones radialGradient')]; world._fl=FACE_CODE.map((_,i)=>$('fl'+i));
+}
+
+function drawIDE(q,t,noticed){
+  scrub($('vWatch'), q*VT_END);
+  $('l19').classList.toggle('on',!!noticed);
+  setTxt($('ideAgent'), q>.97 ? 'Claude Code · “Discounts now stop at $50.”' : 'Claude Code · working');
+  return [];
+}
+/* agents: grey glyph figures in suits, standing guard. The view cone is soft HTML light on the floor. */
+function guard(u,v,ang,t,k,sc=.85){
+  // view cone: a fan on the floor, bright at the agent's feet and fading out, sweeping slowly
+  const P0=world._cones[k]; if(P0){ const R=270, pts=[P(u,v)];
+    for(let i=0;i<=14;i++){ const a=ang-.42+.84*i/14; pts.push(P(u+Math.cos(a)*R,v+Math.sin(a)*R)); }
+    P0.setAttribute('points',pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));
+    const G=world._cg[k]; if(G){ const [fx,fy]=pts[0], tip=P(u+Math.cos(ang)*R,v+Math.sin(ang)*R); G.setAttribute('cx',fx.toFixed(1)); G.setAttribute('cy',fy.toFixed(1)); G.setAttribute('r',Math.hypot(tip[0]-fx,tip[1]-fy).toFixed(1)); } }
+  const [x,y]=P(u,v), c=gx, INK='#07090a', face=Math.cos(ang)>0?1:-1;   // turns toward where it looks
+  c.save(); c.translate(x,y); c.scale(sc*face,sc); c.lineJoin='round'; c.lineCap='round';
+  const sh=(f,col,lw=2.5)=>{ c.beginPath(); f(); c.fillStyle=col; c.fill(); if(lw){ c.lineWidth=lw; c.strokeStyle=INK; c.stroke(); } };
+  const fl=c.createRadialGradient(0,0,2,0,0,46); fl.addColorStop(0,'rgba(0,0,0,.55)'); fl.addColorStop(1,'rgba(0,0,0,0)');
+  c.save(); c.scale(1,.24); c.fillStyle=fl; c.beginPath(); c.arc(0,0,46,0,7); c.fill(); c.restore();      // soft contact shadow
+  // legs: slim trousers, far leg in shadow
+  sh(()=>{ c.moveTo(-17,-92); c.lineTo(-3,-92); c.lineTo(-5,-6); c.lineTo(-16,-6); c.closePath(); },'#262d30');
+  sh(()=>{ c.moveTo(1,-92); c.lineTo(17,-92); c.lineTo(16,-6); c.lineTo(4,-6); c.closePath(); },'#323b3e');
+  sh(()=>{ c.roundRect(-20,-9,17,9,4); },'#0d1012',2); sh(()=>{ c.roundRect(2,-9,19,9,4); },'#111517',2);   // shoes
+  // far arm behind the body
+  sh(()=>{ c.moveTo(-30,-160); c.quadraticCurveTo(-40,-120,-34,-86); c.lineTo(-24,-86); c.quadraticCurveTo(-27,-120,-20,-150); c.closePath(); },'#2b3336');
+  // jacket: broad shoulders, tapered waist, lit side and shadow side
+  sh(()=>{ c.moveTo(-32,-166); c.quadraticCurveTo(0,-176,32,-166); c.lineTo(26,-112); c.lineTo(22,-86); c.lineTo(-22,-86); c.lineTo(-26,-112); c.closePath(); },'#3c464a');
+  c.beginPath(); c.moveTo(4,-172); c.quadraticCurveTo(20,-171,32,-166); c.lineTo(26,-112); c.lineTo(22,-86); c.lineTo(4,-86); c.closePath(); c.fillStyle='#4f5b60'; c.fill();   // lit half
+  c.strokeStyle='rgba(234,252,255,.28)'; c.lineWidth=1.5; c.beginPath(); c.moveTo(31,-163); c.lineTo(25,-112); c.lineTo(21,-88); c.stroke();   // rim light
+  sh(()=>{ c.moveTo(-11,-170); c.lineTo(11,-170); c.lineTo(0,-130); c.closePath(); },'#dfe7e8',2);           // shirt
+  sh(()=>{ c.moveTo(-3,-166); c.lineTo(3,-166); c.lineTo(3.5,-136); c.lineTo(0,-130); c.lineTo(-3.5,-136); c.closePath(); },'#101416',0);   // tie
+  c.strokeStyle=INK; c.lineWidth=2; c.beginPath(); c.moveTo(-11,-170); c.lineTo(-2,-122); c.moveTo(11,-170); c.lineTo(2,-122); c.stroke();   // lapels
+  c.fillStyle='#0c0f10'; c.beginPath(); c.arc(0,-110,2,0,7); c.arc(0,-98,2,0,7); c.fill();                   // buttons
+  // near arm, hand at the side
+  sh(()=>{ c.moveTo(24,-162); c.quadraticCurveTo(38,-128,34,-90); c.lineTo(24,-90); c.quadraticCurveTo(26,-124,16,-150); c.closePath(); },'#465155');
+  sh(()=>{ c.ellipse(29,-84,6.5,8,0,0,7); },'#9aa6a9',2);
+  // head: a smooth helmet-like head, a visor where the eyes would be
+  sh(()=>{ c.rect(-6,-182,12,10); },'#8d999c',2);                                                           // neck
+  sh(()=>{ c.ellipse(0,-204,22,25,0,0,7); },'#a9b5b8');
+  c.fillStyle='rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(-6,-200,16,22,0,Math.PI*.55,Math.PI*1.45); c.fill();   // shadow side of the head
+  c.fillStyle='#262e31'; c.beginPath(); c.ellipse(0,-213,22.5,16,0,Math.PI,Math.PI*2); c.fill();             // hair
+  const blink=Math.sin(t*1.7+k*2.1)>.96?.35:1;
+  sh(()=>{ c.roundRect(-8,-210,31,10,5); },'#0a0d0e',2);                                                     // visor
+  c.fillStyle=`rgba(226,244,246,${.85*blink})`; c.fillRect(-2,-206.5,20,2.5);                               // its scan line
+  c.strokeStyle='#cfd9db'; c.lineWidth=1.8; c.beginPath(); c.moveTo(-19,-200); c.quadraticCurveTo(-26,-184,-16,-172); c.stroke();   // earpiece wire
+  c.restore();
+  vx.save(); vx.globalCompositeOperation='destination-out'; vx.translate(x,y); vx.scale(sc,sc); vx.fillStyle='#000';
+  vx.fillRect(-42,-172,84,172); vx.beginPath(); vx.arc(0,-204,26,0,7); vx.fill(); vx.restore();
+}
+function drawSystem(t,o={}){
+  world._mods.forEach((el,i)=>el.classList.toggle('vis',!!(o.visited&&o.visited.has(i))));
+  world._pk.forEach((c,k)=>{ const u=140+((t*.04+k/6)%1)*1450, [x,y]=P(u,ROUTE_V); c.setAttribute('cx',x.toFixed(1)); c.setAttribute('cy',y.toFixed(1)); });
+  const a1 = o.a1 || {u:980, v:470, ang:Math.PI};   // scene 3: stands where its scene-4 patrol starts
+  const actors=[
+    {u:a1.u,v:a1.v,draw:()=>guard(a1.u,a1.v,a1.ang,t,0)},
+    {u:690,v:470,draw:()=>guard(690,470,Math.PI*.66+Math.sin(t*.55+1)*.22,t,1)},   // spaced along the corridor so no two overlap; each sweeps slowly
+    {u:1230,v:470,draw:()=>guard(1230,470,Math.PI*.4+Math.sin(t*.5+2.4)*.22,t,2)},
+    {u:1480,v:470,draw:()=>guard(1480,470,Math.PI*.78+Math.sin(t*.6+4)*.22,t,3)},
+  ];
+  if(o.ninja) actors.push(o.ninja);
+  actors.sort((a,b)=>(a.u+a.v)-(b.u+b.v)).forEach(a=>a.draw());
+  const [lx,ly]=P(a1.u,a1.v); { const A=$('a1A'); if(A) A.style.cssText=`position:absolute;${box(lx-48,ly-260,96,266)}`; }
+  const labs=[{x:lx+20,y:ly+18,txt:a1.say||'agent·1 · patrol'}];
+  if(a1.q) labs.push({x:lx-6,y:ly-235,txt:'?',size:24,c:'#c3d2d4'});
+  return labs;
+}
+// ninja in the iso plan: projected feet, and walls in front of it cut it out
+function isoNinja(u,v,sc,pose,t,dir,o={}){
+  return {u,v,draw:()=>{ if(v<SVCS[0].v1-6 || (v<310 && u>SVCS[0].u0)) return;   // behind the blocks or in an alley between them: out of sight, never over a screen
+    const [x,y]=P(u,v); ninja(x,y,sc,pose,t,dir,o);
+    SVCS.forEach(b=>{ if(u<b.u1 && v<b.v1 && !(u>=b.u0&&v>=b.v0)) hidePoly(blockSil(b)); }); }};
+}
+function drawRoom(open,door,t,q){
+  $('doorP').style.width=(150*(1-door))+'px'; setTxt($('doorL'), door>.05?'door · unlocked':'door');
+  scrub($('vLog'), q*6.4);
+  $('chair').style.opacity = 1;   // office chair seen from behind, waiting at the desk
+  const hL=130*open, lap=$('lap'); lap.style.top=(626-hL)+'px'; lap.style.height=hL+'px'; lap.style.opacity=open>.02?1:0;
+  lap.classList.toggle('txt',open>.6); $('lapW').style.visibility=open>.9?'visible':'hidden';
+  $('coneP').setAttribute('points', open>.5 ? `790,${626-hL} 560,380 560,700 790,626` : ''); $('coneP').style.opacity=(open-.5)*1.4;
+  return [];
+}
+/* scene 6, after the reference video: camera straight above the desk, the ninja sits at the top edge.
+   Hands on the closed lid → lift the front edge → the lid swings past the hinge (3D, CSS) and the
+   screen lies foreshortened beyond the keyboard → the camera pulls back over the whole desk → typing. */
+const LID_MAX=115, HINGE_Y=680, LID_L=380;
+function lidSet(o){ const L=$('tdLid'); L.style.transform=`rotateX(${(-LID_MAX*o).toFixed(2)}deg)`; L.classList.toggle('wake',o>.97); }
+function lidEdgeY(o){ const a=LID_MAX*o*Math.PI/180; return HINGE_Y-LID_L*Math.cos(a); }
+function tdNinja(t,hands,lift){   // the ninja from straight above: hood, headband ring, tails, shoulders, arms, mitten hands
+  const c=vx, HX=800, HY=-70, HR=165; c.lineCap='round'; c.lineJoin='round';
+  const L=(pts,w,col)=>{ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(pts[0][0],pts[0][1]); for(const p of pts.slice(1)) c.lineTo(p[0],p[1]); c.stroke(); };
+  // tails trail away from the desk
+  for(const pass of [0,1,2]) for(let k=0;k<2;k++){ let px=HX-10, py=HY-HR*.8;   // two ribbons from the knot, blown to the side
+    for(let i=1;i<=9;i++){ const nx=HX-10-i*24-k*6, ny=HY-HR*.8-i*5+k*i*4+Math.sin(t*3-i*.6+k*1.2)*i*2.4, w=Math.max(10,32-i*2.4);
+      L([[px,py],[nx,ny]], pass===0?w+22:pass===1?w+12:w, pass===0?NC.rim:pass===1?NC.ink:(k?NC.maskD:NC.mask)); px=nx; py=ny; } }
+  // shoulders
+  c.fillStyle=NC.rim; c.beginPath(); c.ellipse(HX,40,262,132,0,0,7); c.fill();
+  c.fillStyle=NC.ink; c.beginPath(); c.ellipse(HX,40,254,124,0,0,7); c.fill();
+  c.fillStyle=NC.navy; c.beginPath(); c.ellipse(HX,40,244,114,0,0,7); c.fill();
+  // arms + mittens
+  const sh=[[610,70],[990,70]];
+  hands.forEach((h,i)=>{ const pts=[sh[i],[ (sh[i][0]+h[0])/2+(i?40:-40), (sh[i][1]+h[1])/2 ],h];
+    L(pts,96,NC.rim); L(pts,86,NC.ink); L(pts,74,i?NC.navy:NC.navyD); });
+  hands.forEach((h,i)=>{ const [x,y]=h;
+    for(let f=0;f<4;f++){ const fx=x-39+f*26, up=lift?lift(i,f):0, fy=y+46-up;
+      c.fillStyle=NC.ink; c.beginPath(); c.ellipse(fx,fy,17,22,0,0,7); c.fill(); c.fillStyle=NC.navy; c.beginPath(); c.ellipse(fx,fy,11.5,16,0,0,7); c.fill(); }
+    c.fillStyle=NC.ink; c.beginPath(); c.roundRect(x-58,y-50,116,98,44); c.fill();
+    c.fillStyle=NC.navy; c.beginPath(); c.roundRect(x-52,y-44,104,86,38); c.fill();
+    c.fillStyle=NC.hi; c.beginPath(); c.ellipse(x-20,y-22,18,8,-.4,0,7); c.fill(); });
+  // hood from above, headband ring, a slice of face at the front
+  c.fillStyle=NC.rim; c.beginPath(); c.arc(HX,HY,HR+10,0,7); c.fill();
+  c.fillStyle=NC.ink; c.beginPath(); c.arc(HX,HY,HR+6,0,7); c.fill();
+  c.fillStyle=NC.navy; c.beginPath(); c.arc(HX,HY,HR,0,7); c.fill();
+  c.save(); c.beginPath(); c.arc(HX,HY,HR,0,7); c.clip();
+  c.fillStyle=NC.navyD; c.beginPath(); c.ellipse(HX+40,HY+60,HR,HR*.75,-.5,0,7); c.fill();
+  c.fillStyle=NC.mask; c.beginPath(); c.ellipse(HX,HY+HR*.98,HR*.8,HR*.34,0,0,7); c.fill();
+  for(const ex of [-42,42]){ c.fillStyle=NC.ink; almond(c,HX+ex,HY+HR*.86,16,11); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(HX+ex+4,HY+HR*.8,3.5,0,7); c.fill(); }
+  c.restore();
+  c.strokeStyle=NC.mask; c.lineWidth=30; c.beginPath(); c.arc(HX,HY,HR*.8,0,7); c.stroke();
+  c.fillStyle=NC.maskD; c.beginPath(); c.ellipse(HX,HY-HR*.8,30,22,0,0,7); c.fill();   // knot at the back
+  c.fillStyle=NC.hi; c.beginPath(); c.ellipse(HX-50,HY-45,46,20,-.5,0,7); c.fill();
+  c.strokeStyle=NC.ink; c.lineWidth=8; c.beginPath(); c.arc(HX,HY,HR,0,7); c.stroke();
+}
+function drawDesk(q,t){
+  const open=ease(seg(q,.12,.55)); lidSet(open);
+  const qt=seg(q,.62,.94), chars=Math.ceil(clamp(qt/.75)*CMD.length), typing=q>=.62&&chars<CMD.length;
+  scrub($('vReq'), (q<.62 ? 6.9 : 6.9+qt*2.8)-6.4);   // scrub clip starts at 6.4s of the recording   // real recording: Requirements → write R1 → Review against 1 requirement
+  const ch=typing&&chars>0 ? CMD[chars-1].toUpperCase() : (qt>.75&&qt<.86 ? '↵' : null);
+  world._keys.forEach(k=>k.classList.toggle('hot', ch!=null && k.dataset.k===ch));
+  // hands: rest on the lid, ride its front edge up, then settle on the keys
+  const rest=[[600,520],[1000,520]];
+  let hands;
+  if(q<.12) hands=[[600,335],[1000,335]];
+  else if(open<.72){ const y=lidEdgeY(open)-20; hands=[[600,y],[1000,y]]; }
+  else { const k=ease(seg(q,.42,.62)), y0=lidEdgeY(.72)-20; hands=[[600,lerp(y0,520,k)],[1000,lerp(y0,520,k)]]; }
+  if(typing) hands=hands.map(([x,y],i)=>[x,y+Math.sin(t*6+i*1.3)*8]);
+  tdNinja(t,hands,(i,f)=> typing ? Math.max(0,Math.sin(t*14+f*1.7+i*1.3))*18 : (ch==='↵'&&i===1&&f===3?20:0));
+  return [];
+}
+function bezel(){}
+function drawFace(q,t){
+  const read = seg(q,.15,.55), lineI = Math.floor(read*5), sweep = (read*5)%1;   // eyes read left → right, then down
+  const curL = q<.15 ? -1 : q>=.55 ? FACE_RED : 1+Math.min(2,Math.floor(read*3));   // lines 17 → 19
+  world._fl.forEach((el,i)=>el.classList.toggle('now', i===curL)); setTxt($('fT'), curL<0 ? 'Pricing.kt' : 'Pricing.kt · reading line '+(16+curL));
+  const squint=lerp(1,.74,ease(seg(q,.55,.8)));   // focused, not angry
+  const c=vx, locked=q>=.55, tense=ease(seg(q,.55,.8));
+  c.save(); c.lineJoin='round';
+  const hood=()=>{ c.beginPath(); c.roundRect(330,-40,940,1000,[440,440,330,330]); };
+  // tails at the back of the head (it faces the code on the left)
+  const tie=Math.sin(t*3)*24;
+  for(const pass of [0,1]) for(const [y0,dy] of [[200,0],[290,40]]){
+    c.beginPath(); c.moveTo(1240,y0); c.quadraticCurveTo(1400,y0-40+tie+dy,1520,y0-10+tie*1.4+dy); c.lineTo(1510,y0+60+tie*1.2+dy); c.quadraticCurveTo(1390,y0+50+dy,1240,y0+80); c.closePath();
+    if(pass===0){ c.lineWidth=40; c.strokeStyle=NC.rim; c.stroke(); c.lineWidth=22; c.strokeStyle=NC.ink; c.stroke(); } else { c.fillStyle=dy?NC.maskD:NC.mask; c.fill(); } }
+  hood(); c.lineWidth=44; c.strokeStyle=NC.rim; c.stroke(); c.fillStyle=NC.navy; c.fill();
+  c.save(); hood(); c.clip();
+  c.fillStyle=NC.navyD; c.beginPath(); c.ellipse(1000,820,640,420,-.4,0,7); c.fill();
+  c.fillStyle=NC.mask; c.beginPath(); c.roundRect(330,335,1000,270,135); c.fill();   // the logo's mask, reaching round to the knot
+  for(const ex of [560,900]){
+    const px = locked ? -40 : (q<.15 ? Math.sin(t*2)*30 : lerp(-70,40,sweep))*.7, py = locked ? 0 : (q<.15?0:-10+lineI*6);
+    c.fillStyle=NC.ink; almond(c,ex+px,475+py,118,92*squint); c.fill();
+    c.fillStyle='#fff'; c.beginPath(); c.arc(ex+px+(locked?-14:22),475+py-30*squint+(1-squint)*46,locked?14:17,0,7); c.fill();   // glint stays inside the open part of the eye
+    if(false){ const inner = ex<700 ? 1 : -1; c.fillStyle=NC.navy;   // the hood presses down: a frown
+      c.beginPath(); c.moveTo(ex-170,376); c.lineTo(ex+170,376); c.lineTo(ex+160*inner,376+95*tense); c.lineTo(ex-160*inner,376+25*tense); c.closePath(); c.fill(); }
+  }
+  c.fillStyle=NC.hi; c.beginPath(); c.ellipse(560,70,130,48,-.35,0,7); c.fill();
+  c.restore();
+  hood(); c.lineWidth=24; c.strokeStyle=NC.ink; c.stroke();
+  if(q>.68){ const d=seg(q,.68,1), y=600+d*180; c.fillStyle=NC.ink; c.beginPath(); c.ellipse(1180,y,24,32,0,0,7); c.fill(); c.fillStyle='#bfe6ff'; c.beginPath(); c.ellipse(1180,y,16,23,0,0,7); c.fill(); }
+  c.restore();
+  return [];
+}
+
+/* The ninja in the octopus look: the vector drawing is sampled into a fine cell grid.
+   Each cell is a solid tile with a glyph as texture; hood and body drift teal → violet,
+   headband and tails sit in violet, the eye band is pale tiles, outlines and eyes stay open,
+   the rim frays and tiles break off. */
+const NPAL=[[43,151,255,'M'],[31,127,224,'M2'],[53,65,91,'A'],[40,50,73,'A2'],[98,112,142,'A'],[21,26,36,'B2'],[45,212,191,'B'],[18,165,148,'B'],[242,203,152,'W'],[222,159,113,'W'],
+  [201,211,226,'W'],[227,193,90,'W'],[94,234,212,'W'],[191,230,255,'W'],[255,90,95,'R'],[6,8,13,null]];
+function glyphNinja(vis,t){
+  nsx.clearRect(0,0,ncols,nrows); nsx.imageSmoothingEnabled=true; nsx.imageSmoothingQuality='high'; nsx.drawImage(vc,0,0,ncols,nrows);
+  const d=nsx.getImageData(0,0,ncols,nrows).data, K=new Array(ncols*nrows).fill(null), A=new Float32Array(ncols*nrows);
+  for(let i=0;i<ncols*nrows;i++){ const j=i*4, a=d[j+3]/255; if(a<.45) continue;
+    const r=d[j]/a, gg=d[j+1]/a, b=d[j+2]/a; let best=null, bd=1e9;
+    for(const [pr,pg,pb,k] of NPAL){ const dd=(r-pr)**2+(gg-pg)**2+(b-pb)**2; if(dd<bd){bd=dd;best=k;} }
+    K[i]=best; A[i]=Math.min(1,a); }
+  // a small ninja (scene 4, far away) is mostly rim cells: painted as rim it reads as a faint smudge, so keep it solid
+  let nk=0; for(let i=0;i<K.length;i++) if(K[i]) nk++; const solid=nk<1400;
+  ctx.font=`600 ${Math.round(nCell*.8)}px "Geist Mono", ui-monospace, Menlo, monospace`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const at=(x,y)=> (x<0||y<0||x>=ncols||y>=nrows) ? null : K[y*ncols+x];
+  for(let y=0;y<nrows;y++) for(let x=0;x<ncols;x++){ const i=y*ncols+x, k=K[i]; if(!k) continue; const s=nseed[i]; if(s>vis) continue;
+    if(!reduced && Math.random()<.01) nglyph[i]=Math.floor(Math.random()*12);
+    if(k==='R'){ ctx.fillStyle='#ff5a5f'; ctx.fillRect(x*nCell+1,y*nCell+1,nCell-2,nCell-2); ctx.fillStyle='#3a0b0d'; ctx.fillText('@',x*nCell+nCell/2,y*nCell+nCell/2); continue; }
+    const edge=!solid&&(!at(x-1,y)||!at(x+1,y)||!at(x,y-1)||!at(x,y+1));
+    GN.paint(ctx,k,x,y,nCell,solid?Math.max(A[i],.6):A[i],edge,s,nglyph[i],t);
+    if(!reduced && edge && k!=='W' && Math.random()<.0025) particles.push({x:x*nCell+nCell/2,y:y*nCell+nCell/2,vx:-.25-Math.random()*.5,vy:.2+Math.random()*.45,life:1,ch:CHARS[nglyph[i]%6+1],s:k[0]==='A'?.1:.85});
+  }
+}
+/* ---------- scenes ---------- */
+const IDE_HIDE=()=>hideBehind(IDE.x,IDE.y,IDE.w,IDE.h);
+/* opening shot: the window (and the ninja peeking at its right edge) sits to the right of the hero copy, never under it */
+const PEEK_X=1200;   // above the editor/chat split: never over a line of code
+function peekY(){ return IDE.y-175-headAt(0,0,2.5,POSE.peek,-1)[1]; }   // eyes just clear the title bar
+function bigCam(){   // the Watch-mode window as big as the stage allows, like the review screen in scene 7
+  const px=s0*cell, z=Math.min((W*.94)/(IDE.w*px), (H-250)/(IDE.h*px)); return [IDE.x+IDE.w/2, IDE.y+IDE.h/2-(55/(z*px)), z];
+}
+function heroCam(){
+  if(portrait){ const px=s0*cell, z=.95, hb=document.getElementById('sHero').getBoundingClientRect().bottom-60+190; return [1190, IDE.y-(hb-H/2)/(z*px), z]; }   // window top sits low enough for the peeking head
+  const px=s0*cell, hr=document.getElementById('sHero').getBoundingClientRect().right+40, right=W-24;
+  const z=Math.min(.82,(right-hr)/(1040*px)), sp=z*px;
+  return [IDE.x+(W/2-hr)/sp, 450, z];
+}
+const SCENES = [
+  { w:1.4, co:q=> q<.06||q>=.5 ? null : q<.28 ? {k:'s1a',i:[{el:'vWatch',r:[72.9,12.9,20.9,6.8],n:'1',txt:'Your prompt: cap every discount at $50 and add a test',cls:'below rt'}]}
+      : {k:'s1b',i:[{el:'vWatch',r:[72.9,34.7,26.2,14.2],n:'2',txt:'Watch mode follows each edit Claude Code makes, live',cls:'below rt'}]}, cap:q=> q<.28 ? 'You ask Claude Code to cap every discount at $50.' : q<.5 ? 'Claude Code: “Done. Discounts are capped and tests pass.” <span class="ok">Build passes.</span>' : 'Watch mode flags line 19: <span class="k">no test for exactly $100.</span>', run(q,t){
+      const noticed=q>=.5;
+      const nx=PEEK_X, pop=ease(seg(q,0,.2));   // pops up over the window's top edge; the window hides its body
+      const lean=noticed ? ease(seg(q,.5,.62)) : (Math.sin(t*2.2)*.5+.5)*.35;   // bobbing while it watches, leans in once it sees line 19
+      const P0=mix(POSE.peek,POSE.peekLean,lean), y=peekY()+(1-pop)*260-ease(seg(q,.62,.8))*620+Math.sin(t*2)*3;   // climbs up and out of frame as the camera pushes in: scene 2 brings it back down on a rope
+      ninja(nx,y,2.5,P0,t,-1,{look:noticed?-1:Math.sin(t*1.3)}); IDE_HIDE();   // the window hides its back half
+      const lab=drawIDE(seg(q,0,.9),t,noticed);
+      if(noticed && q<.75){ const [hx,hy]=headAt(nx,y,3,P0,-1); bang(hx-170,hy+30,52*(1+Math.max(0,.15-Math.abs(q-.56))*3)); }
+      return lab; },
+    cam(q){ const [h0x,h0y,h0z]=heroCam(), [bx,by,bz]=bigCam(), g=portrait?0:ease(seg(q,.34,.5)), c0x=lerp(h0x,bx,g), c0y=lerp(h0y,by,g), z0=lerp(h0z,bz,g), k=ease(seg(q,.62,1)); return [lerp(c0x,L19.x+L19.w/2,k), lerp(c0y,L19.y+20,k), lerp(z0,1.5,k)]; } },
+  { w:1, co:q=> q<.5 ? {k:'s2a',i:[{el:'vWatch',r:[28.2,25.8,16,3],n:'1',txt:'BULK_FROM = Money(10_000): the bulk code starts at exactly $100.00',cls:'below'}]} : null, cap:'BULK20 starts at <b>exactly</b> $100, and no test checks that line.', outCut:true, run(q,t){
+      const lab=drawIDE(1,t,true); const T=[L19.x+60,L19.y];
+      // slides down a rope just outside the window's left edge, stops level with line 19, marks it with a breakpoint
+      const RX=IDE.x-58, ty=L19.y+L19.h/2+150, drop=ease(seg(q,0,.32)), y=lerp(ty-760,ty,drop)+Math.sin(t*2.4)*(q>.32?2:0);
+      { // thin vector rope (clean layer, not glyph cells); it ends at the hands above the hood and is pulled up once the ninja is down
+        const top=ty-1500, end=lerp(y-200, top, ease(seg(q,.34,.48)));
+        if(end>top+4){ gx.save(); gx.strokeStyle='rgba(234,252,255,.3)'; gx.lineWidth=1.2/(cam.s*cell); gx.beginPath(); gx.moveTo(RX+4,top); gx.lineTo(RX+4,end); gx.stroke(); gx.restore(); } }
+      const lean=ease(seg(q,.36,.5));
+      ninja(RX,y,1.15,mix(POSE.hide,POSE.peekLean,lean),t,1,{look:1});
+      IDE_HIDE();
+      if(q>.52){ const k=ease(seg(q,.52,.62)), bx=L19.x-52, by=L19.y+L19.h/2;   // breakpoint dot in the line-number gutter
+        g.fillStyle=COL.R; g.beginPath(); g.arc(bx,by,7*k,0,7); g.fill(); }
+      if(q>.8){ const k=seg(q,.8,1); g.fillStyle=COL.R; g.fillRect(L19.x-30*k-6,L19.y-6-10*k,L19.w*(1+k*.4),12+20*k); }   // dive into line 19
+      return lab; },
+    cam(q){ const k=ease(seg(q,.62,1)), a=ease(seg(q,0,.3)); return [lerp(lerp(L19.x+L19.w/2,portrait?IDE.x+120:L19.x+80,a),L19.x+120,k),lerp(L19.y+20,L19.y,k),lerp(1.5,7,k)]; } },
+  { w:1.1, co:q=> q<.5 ? null : q<.78 ? {k:'s3a',i:[{el:'a1A',n:'1',txt:'Inside, corner-shop is four services, each guarded by an agent',cls:'below'}]}
+      : {k:'s3b',i:[{el:'a1A',n:'2',txt:'The agents ship. Nobody checks the code.',cls:'below'}]}, cap:q=> q<.6 ? 'Line 19 runs deeper than one file. Inside, corner-shop is four services, guarded by agents.' : 'The agents ship. <span class="k">Nobody checks the code.</span>', inCut:true, run(q,t){
+      let nj=null;
+      if(q>.72){ const k=seg(q,.72,1), e=ease(k), [u0,v0]=STOPS[0].slice(1,3);   // falls out of line 19 onto the head of the corridor: the exact spot, size and facing scene 4 starts from
+        nj={u:u0,v:v0,draw:()=>{ const [x,y]=P(u0,v0); ninja(x,lerp(y-520,y,e),.72,k<.8?'jump':mix(POSE.jump,POSE.land,(k-.8)/.2),t,1); }}; }
+      return drawSystem(t,{ninja:nj}); },
+    cam(q){ const k=ease(seg(q,0,.65)); return [lerp(RED_PT[0],portrait?P(300,250)[0]:960,k),lerp(RED_PT[1],portrait?P(300,250)[1]-80:470,k),lerp(7,portrait?1.1:.74,k)]; } },
+  { w:2.2, co:q=> q<.2 ? {k:'s4a',i:[{el:'#mod0 .face',n:'1',txt:'A $100 order: storefront → gateway → pricing → ledger'}]}
+      : q<.38 ? {k:'s4b',i:[{el:'a1A',n:'?',txt:'agent·1 sweeps the corridor. Don’t move.',cls:'u'}]}
+      : q<.7 ? {k:'s4c',i:[{el:q<.55?'#mod1 .face':'#mod2 .face',n:'2',txt:'Behind the guards’ backs, service by service, the way the order travels'}]}
+      : {k:'s4d',i:[{el:'#mod2 .ml.bad',n:'!',txt:'cents >= BULK_FROM: $100.00 with BULK20 gets 20% off. No test says so.',cls:'k below'}]}, cap:q=> q<.2 ? 'It follows a $100 order: <span class="p">storefront → gateway → pricing → ledger.</span>'
+                 : q<.38 ? 'An agent sweeps the corridor. <span class="k">Don’t move.</span>'
+                 : q<.7 ? 'Behind the guards’ backs, service by service, the way the order travels.'
+                 : 'Pricing: $100.00 with BULK20: 20% off, and no test says so.', outCut:true, run(q,t){
+      const n=sneakPos(q,t); const visited=new Set(Object.entries(MOD_AT).filter(([,v])=>q>=v).map(([k])=>+k));
+      // agent 1 is scripted: it walks the corridor, stops right in front of the alley where the ninja hides, sees nothing, moves on
+      let a1;
+      if(q<.18) a1={u:lerp(980,520,q/.18),v:470,ang:Math.PI};
+      else if(q<.22) a1={u:lerp(520,330,seg(q,.18,.22)),v:470,ang:Math.PI};
+      else if(q<.34) a1={u:330,v:470,ang:-Math.PI/2+Math.sin(seg(q,.22,.34)*Math.PI*2)*.8,q:true,say:'agent·1 …'};
+      else a1={u:lerp(330,-160,seg(q,.34,.6)),v:470,ang:Math.PI,say:'agent·1 · nothing here'};
+      const nj=isoNinja(n.u,n.v,.72,n.pose,t,n.dir,{look:n.dir});   // small enough to stay under the code lines on the walls
+      const lab=drawSystem(t,{visited,a1,ninja:nj});
+      if(q>.72 && q<.86){ const [x,y]=P(n.u,n.v); const [hx,hy]=headAt(x,y,.9,n.pose,n.dir); bang(hx-62,hy+70,20); }   // low behind the ninja, on the dark floor: ahead or above it, the walk carried it onto the pricing or gateway screen
+      return lab; },
+    cam(q){ const n=sneakPos(q,0), [x,y]=P(n.u,n.v); return [x,y-90,portrait?1.9:1.55]; } },
+  { w:1.4, co:q=> q<.1||q>=.6 ? null : {k:'s5a',i:[{el:'vLog',r:[17.7,66,80.6,29.5],n:'1',txt:'Superlog: every runner’s log in one timeline'}]}, cap:q=> q<.3 ? 'The control room.' : q<.5 ? 'The agents watch the logs. <span class="p">Nobody reads the code.</span>' : 'Sits down. Reaches for the laptop.', inCut:true, outCut:true, run(q,t){
+      const door=ease(seg(q,0,.12)), open=ease(seg(q,.78,.97))*.3; const lab=drawRoom(open,door,t,q);
+      const NS=1.3;   // small enough that the ninja never rises in front of the agents' wall (it ends at y 590)
+      if(q<.14){ ninja(96,770,NS,'peekLean',t,1,{look:Math.sin(t*2)}); hideBehind(-900,300,1020,480); }   // peeks round the wall, into the doorway
+      else if(q<.3){ const k=seg(q,.14,.3); ninja(lerp(110,520,k),770,NS,Math.sin(k*30)>0?'sneakA':'sneakB',t,1); if(k<.1) hideBehind(-900,300,1020,480); }
+      else if(q<.42){ const k=seg(q,.3,.42); ninja(540,770,NS,'crouch',t,1,{look:k<.5?-1:1}); }   // stays low under the wall, glances up at the agents' screen
+      else if(q<.5){ const k=seg(q,.42,.5); ninja(lerp(540,700,k),770,NS,Math.sin(k*20)>0?'sneakA':'sneakB',t,1); }
+      else if(q<.56){ const k=seg(q,.5,.56); ninja(lerp(700,770,k),770,NS,Math.sin(k*14)>0?'sneakA':'sneakB',t,1); }
+      else ninjaBack(790,764,NS,t,ease(seg(q,.64,.8)),ease(seg(q,.56,.62)));   // sits with its back to us, reaches for the lid
+      return lab; },
+    cam(q){ const k=ease(seg(q,.5,1)); return [lerp(800,880,k),lerp(portrait?470:370,600,k),lerp(portrait?Math.min(.9,W/(1010*s0*cell)):1,2.1,k)]; } },
+  { w:1.6, co:q=>{ if(q<.04) return null; if(q<.12) return {k:'s6a',i:[{el:'tdLid',n:'1',txt:'Hands on the lid.'}]}; if(q<.62) return q<.4?null:{k:'s6b',i:[{el:'.td-scr',n:'2',txt:'Lid up. WTFCode is already open.'}]};
+      const qq=seg(q,.62,.94), typed=CMD.slice(0,Math.ceil(clamp(qq/.75)*CMD.length));
+      return {k:'s6c',i:[{el:'.td-scr',n:'R1',txt:'R1 · When '+typed+(qq<.8?'▍':'  ↵ Review against 1 requirement')}]}; }, cap:q=>{ if(q<.62) return q<.12 ? 'Hands on the lid.' : 'Lid up. <span class="p">WTFCode is already open.</span>'; q=seg(q,.62,.94);
+        return q<.8 ? '<span class="p">R1 · When</span> '+CMD.slice(0,Math.ceil(clamp(q/.75)*CMD.length)) : '<span class="p">R1 · When</span> '+CMD+'  <span class="p">↵ Review against 1 requirement</span>'; }, inCut:true, run(q,t){ return drawDesk(q,t); },
+    cam(q){ const k=ease(seg(q,.1,.6)), z0=portrait?1.05:1.7, z1=portrait?.52:.62;   // close on the lid, then pull straight back over the desk
+      let z=lerp(z0,z1,k)*lerp(1,1.1,seg(q,.6,.92)), cy=lerp(480,portrait?420:470,k), cx=800;
+      const e=ease(seg(q,.93,1)); z=lerp(z,z*2.4,e); cy=lerp(cy,HINGE_Y+70,e); return [cx,cy,z]; } },
+  { w:1.7, cap:q=> q<.55 ? 'Review what it does, not just the diff. <span class="p">Each requirement: met, not met or unclear.</span>' : '<span class="k">One question nobody’s test answers:</span> what happens at exactly $100?', inCut:true, outCut:true, screen:'scrExplain', run(q,t){ const ph=REV.find(p=>q>=p.q[0]&&q<p.q[1])||REV[REV.length-1]; scrub($('vReview'), lerp(ph.t[0],ph.t[1],seg(q,ph.q[0],ph.q[1]))); revCallouts(ph); return []; },
+    cam(){ return [800,450,1]; } },
+  { w:1.2, co:q=> q<.15 ? {k:'s8z',i:[{el:'.fl.del',n:'19',txt:'Line 19, the one Watch mode flagged',cls:'k below'}]} : q<.55 ? {k:'s8a',i:[{el:'eyesA',n:'→',txt:'Reading. Line 17… 18… 19.',cls:'below'}]}
+      : {k:'s8b',i:[{el:'eyesA',n:'19',txt:'<code>&gt;=</code> gives exactly $100 the 20% off. No test says it should.',cls:'k below'}]}, cap:q=> q<.55 ? 'Reading. Line 17… 18… 19.' : '<span class="k">Line 19.</span> <code>&gt;=</code> gives exactly $100 the 20% off. No test says it should.', inCut:true, outCut:true, run(q,t){ return drawFace(q,t); },
+    cam(q){ const k=ease(seg(q,0,.3)), z=ease(seg(q,.5,1)); return [lerp(-480,780,k),lerp(430,450,k),lerp(portrait?.7:.9,portrait?1.3:1.45,z)]; } },
+  { w:1.6, co:q=> q<.06 ? null : q<.32 ? {k:'s9a',i:[{el:'vid',r:[1,1,98,98],n:'1',txt:'WTFCode explains the checkout as a scene: cart, price, charge',cls:'below'}]}
+      : q<.58 ? {k:'s9b',i:[{el:'nodeLedger',n:'2',txt:'Caught: BULK20 at exactly $100, untested',cls:'k below rt'}]}
+      : {k:'s9c',i:[{el:'nodeLedger',n:'3',txt:'Requirement written, test added, before you merge',cls:'ok below rt'}]}, cap:q=> q<.32 ? 'WTFCode explains the checkout as a scene.' : q<.56 ? '<span class="k">Caught:</span> BULK20 at exactly $100, untested, in <b>pricing · discount</b>.' : '<span class="ok">Requirement written, test added,</span> before you merge.', inCut:true, screen:'scrFinal', run(q,t){ return []; },
+    cam(){ return [800,450,1]; } },
+];
+// the sneak path in floor coords: [q, u, v, mode]  l=land s=sneak h=hide c=crouch
+const STOPS=[[0,-160,300,'l'],[.05,-90,300,'s'],[.09,-90,150,'s'],[.11,322,70,'s'],[.12,322,70,'h'],[.34,322,70,'h'],[.38,326,140,'s'],[.44,345,250,'s'],[.51,420,350,'s'],[.63,640,350,'s'],[.67,700,340,'s'],[.7,700,330,'c'],[.86,700,330,'c'],[.92,1060,350,'s'],[1,1560,350,'s']];   // the ninja keeps ≥120 floor units in front of a wall, or goes behind it: never over the screens   // walks well in front of the walls, crouches in the gap before pricing
+function sneakPos(q,t){
+  let i=0; while(i<STOPS.length-2 && q>STOPS[i+1][0]) i++;
+  const a=STOPS[i], b=STOPS[i+1], k=seg(q,a[0],b[0]);
+  const u=lerp(a[1],b[1],k), v=lerp(a[2],b[2],k), dx=P(b[1],b[2])[0]-P(a[1],a[2])[0], dir = dx<-2 ? -1 : 1;
+  let pose;
+  if(a[3]==='h'&&b[3]==='h') pose='hide';
+  else if(a[3]==='c'&&b[3]==='c') pose='crouch';
+  else if(a[3]==='l') pose=mix(POSE.land,POSE.sneakA,k);
+  else pose=Math.sin((u+v)*.09)>0?'sneakA':'sneakB';
+  return {u,v,pose,dir};
+}
+const TOTAL=SCENES.reduce((s,x)=>s+x.w,0);
+story.style.setProperty('--story-h', (TOTAL*100+100)+'vh');
+
+/* ---------- frame ---------- */
+const skipEl=document.querySelector('.s-skip'), capTxt=$('sTxt'), capCtr=$('sCtr'), hero=$('sHero'), vid=$('vid');
+let lastScene=-1, lastCap='', pS=-1, pN=0;
+function progress(){ const r=story.getBoundingClientRect(); return clamp(-r.top/(r.height-stage.offsetHeight)); }
+function frame(now){
+  // the film is off screen: draw nothing, so the page below scrolls and plays without competing for frames
+  { const r=story.getBoundingClientRect(); if(r.bottom<=0||r.top>=innerHeight){ if(!reduced) requestAnimationFrame(frame); return; } }
+  // the film eases toward the scroll position, so a mouse-wheel tick glides instead of jumping a step
+  const pT=progress(); if(reduced||pS<0||Math.abs(pT-pS)>.25) pS=pT; else { pS+=(pT-pS)*Math.min(1,.2*((now-(pN||now))/16.7||1)); if(Math.abs(pT-pS)<.0006) pS=pT; } pN=now;
+  const p=pS; const t = reduced ? p*40 : now/1000;
+  let acc=0, si=0; for(;si<SCENES.length-1;si++){ if(p*TOTAL < acc+SCENES[si].w) break; acc+=SCENES[si].w; }
+  const S=SCENES[si], q=clamp((p*TOTAL-acc)/S.w);
+  setNCell(si===3 ? Math.max(4,Math.round(cell*.36)) : Math.max(6,Math.round(cell*.6)));   // scene 4 shows the ninja far away: a finer grid keeps its shape readable
+  // world → grid
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cols,rows); vx.setTransform(1,0,0,1,0,0); vx.clearRect(0,0,vc.width,vc.height); gx.setTransform(1,0,0,1,0,0); gx.clearRect(0,0,gc.width,gc.height);
+  const c=S.cam(q,t); setCam(c[0],c[1],c[2]);
+  const labels=S.run(q,t)||[];
+  const data=g.getImageData(0,0,cols,rows).data;
+  // cut transitions: cells appear / vanish by seed
+  let vis=1; if(S.inCut) vis=Math.min(vis,clamp(q/.06)); if(S.outCut) vis=Math.min(vis,clamp((1-q)/.06));
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
+  // the HTML world follows the same camera
+  { // whole device pixels, written only when it moves: sub-pixel camera drift made the text on the screens shimmer
+    const dp=devicePixelRatio||1, tx=Math.round(cam.ox*cell*dp)/dp, ty=Math.round(cam.oy*cell*dp)/dp, sc=Math.round(cam.s*cell*1e4)/1e4, tf=`translate(${tx}px,${ty}px) scale(${sc})`;
+    if(tf!==world._tf){ world.style.transform=tf; world._tf=tf; } } world.style.opacity=vis; bgc.style.opacity=vis;
+  if(si!==world._si){ world._si=si; world._grp.forEach(o=>o.el.classList.toggle('on',o.s.includes(si))); }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.font=`600 ${Math.round(cell*.7)}px "Geist Mono", ui-monospace, Menlo, monospace`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ninjaCell.fill(0);
+  const alphaAt=(x,y)=> (x<0||y<0||x>=cols||y>=rows) ? 0 : data[(y*cols+x)*4+3]/255;
+  for(let y=0;y<rows;y++) for(let x=0;x<cols;x++){
+    const i=y*cols+x, j=i*4, a=data[j+3]/255, s=seeds[i], cx=x*cell+cell/2, cy=y*cell+cell/2;
+    if(a<.06 || s>vis){ continue; }
+    let best='K',bd=1e9; for(const [k,r,gg,b] of SNAP){ const d=(data[j]-r)**2+(data[j+1]-gg)**2+(data[j+2]-b)**2; if(d<bd){bd=d;best=k;} }
+    if(best==='K') continue;
+    if(!reduced && Math.random()<.015) glyph[i]=Math.floor(Math.random()*CHARS.length);
+    if(best==='A'||best==='A2'||best==='B'||best==='B2'||best==='W'){
+      const edge = alphaAt(x-1,y)<.06||alphaAt(x+1,y)<.06||alphaAt(x,y-1)<.06||alphaAt(x,y+1)<.06;
+      GN.paint(ctx,best,x,y,cell,a,edge,s,glyph[i],t); ninjaCell[i]=1;
+      if(!reduced && edge && best!=='W' && Math.random()<.003) particles.push({x:cx,y:cy,vx:-.25-Math.random()*.5,vy:.2+Math.random()*.45,life:1,ch:CHARS[glyph[i]%6+1],s:best[0]==='A'?.1:.85});
+      continue;
+    }
+    const in1=cell>11?1.5:1;
+    if(best==='D'){ ctx.fillStyle='rgba(60,80,82,.22)'; ctx.fillRect(x*cell+in1,y*cell+in1,cell-in1*2,cell-in1*2); continue; }
+    const sh=SHADE[best]; const col=sh[Math.floor(s*sh.length)%sh.length];
+    const ch = best==='N' ? ENV_N[glyph[i]%ENV_N.length] : best==='L' ? ENV_L[glyph[i]%ENV_L.length] : DENSE_R[glyph[i]%DENSE_R.length];
+    ctx.fillStyle = best==='R' ? 'rgba(110,24,28,.75)' : best==='G' ? 'rgba(24,90,50,.7)' : best==='L' ? 'rgba(150,175,178,.2)' : 'rgba(90,110,112,.14)';
+    if(a>.35) ctx.fillRect(x*cell+in1,y*cell+in1,cell-in1*2,cell-in1*2);
+    ctx.globalAlpha = a>.4?1:.35+a; ctx.fillStyle=col; ctx.fillText(ch,cx,cy); ctx.globalAlpha=1;
+  }
+  for(const pt of particles){ pt.x+=pt.vx; pt.y+=pt.vy; pt.life-=.012; GN.loose(ctx,pt.x,pt.y,cell,pt.s,pt.ch,Math.max(0,pt.life)); }
+  ctx.globalAlpha=1; particles=particles.filter(pt=>pt.life>0).slice(-500);
+  glyphNinja(vis,t);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=vis; ctx.drawImage(gc,0,0); ctx.restore();
+  // machine labels
+  if(vis>.9){ ctx.font='11px "Geist Mono", ui-monospace, monospace'; ctx.textAlign='left'; ctx.fillStyle='rgba(234,252,255,.62)';
+    for(const l of labels){ const [sx,sy]=toScreen(l.x,l.y); if(sx>-50&&sx<W&&sy>0&&sy<H){ ctx.font=(l.size||11)+'px "Geist Mono", ui-monospace, monospace'; ctx.fillStyle=l.c||'rgba(234,252,255,.62)'; ctx.fillText(l.txt,sx,sy); } } }
+  // DOM
+  skipEl.style.visibility = (si===0 && q<.45) ? 'hidden':'visible'; hero.style.opacity = si===0 ? 1-seg(q,.2,.34) : 0; hero.style.visibility = (si===0 && q<.34) ? 'visible':'hidden';
+  let cap=typeof S.cap==='function'?S.cap(q):S.cap; if(S.typed){ const full='wtfcode explain Pricing.kt'; cap='<span class="p">$</span> '+full.slice(0,Math.ceil(clamp(q*1.4)*full.length))+(Math.sin(t*8)>0?'▍':' '); }
+  if(cap!==lastCap){ capTxt.innerHTML=cap; lastCap=cap; }
+  $('sCap').classList.toggle('sr', (S.screen==='scrExplain' && q>.05 && q<.96) || !!S.co);
+  wCallouts(S.co ? S.co(q) : null);
+  if(si!==lastScene){ capCtr.textContent=String(si+1).padStart(2,'0')+' / '+String(SCENES.length).padStart(2,'0'); lastScene=si; }
+  $('sCap').style.opacity = si===0 && q<.3 ? 0 : 1;
+  $('wleg').style.opacity = si===0 && q<.3 ? 0 : 1;
+  for(const id of ['scrExplain','scrFinal']){ const on = S.screen===id && q>.05 && (q<.96 || si===SCENES.length-1); $(id).classList.toggle('on',on); $(id).setAttribute('aria-hidden',!on); $(id).inert=!on; }
+  if(S.screen==='scrFinal'){ if(vid.readyState>=1 && vid.duration){ const tt=q*vid.duration*.98; if(Math.abs(vid.currentTime-tt)>.08) vid.currentTime=tt; }
+    document.querySelectorAll('#sysmap .node[data-at]').forEach(nd=>{ const ok=q>=+nd.dataset.at; nd.classList.toggle('wait',!ok); nd.querySelector('.mk').textContent=ok?'✓':'…'; });
+    const L=$('nodeLedger'), m=$('ledgerMark');
+    if(q<.32){ L.className='node wait'; m.textContent='…'; }
+    else if(q<.5){ L.className='node hot'; m.textContent='? exactly $100 · no test'; }
+    else if(q<.58){ L.className='node hot slash'; m.textContent='? exactly $100 · no test'; }
+    else { L.className='node fixed'; m.textContent='✓ test added · exactly $100'; } }
+  if(!reduced) requestAnimationFrame(frame);
+}
+function initStory(){
+  buildWorld(); resize(); addEventListener('resize',()=>{resize(); if(reduced) frame(performance.now());});
+  addEventListener('scroll',()=>{ if(reduced) frame(performance.now()); },{passive:true});
+  requestAnimationFrame(frame);
+}
+
+
+/* scene 7 callouts: regions in % of the recording frame (old landing's code-review.mp4, 1440×810 reference) */
+const REV=[
+  {q:[0,.22],t:[4.5,4.5],z:[1.15,70,45],c:[[40.4,40.1,52.4,11.1,'1','WTFCode finds the new check: BULK20 && cents >= BULK_FROM'],[40.4,60.2,54.7,34.8,'2','Tests that moved: a $200 cart and a $50 cart. Nothing at exactly $100.','u']]},
+  {q:[.22,.3],t:[4.5,8],z:[1,50,50],c:[]},
+  {q:[.3,.5],t:[8,8],z:[1.3,96,30],c:[[52.4,24.1,42.7,21.9,'3','You write R1 in plain words: 12 items with BULK20 → 20% off','below']]},
+  {q:[.5,.55],t:[8,11],z:[1,50,50],c:[]},
+  {q:[.55,.78],t:[11,11],z:[1.3,60,45],c:[[41,39.5,32,6.4,'4','Review against R1: 0 met · 0 not met · 1 unclear'],[59.3,39.4,4.6,6.6,'?','Unclear: no run shows it, no rule says it','u below']]},
+  {q:[.78,.82],t:[11,14.5],z:[1,50,50],c:[]},
+  {q:[.82,1.01],t:[14.5,14.5],z:[1.2,64,45],c:[[40.4,48.4,33.2,4,'5','The summary is yours, in your words','below'],[83,33.2,11,4.4,'6','Posts only what you approve','rt']]},
+];
+let revPh=null;
+let wcoKey=null; const stageEl=document.getElementById('stage');
+function wCallouts(spec){
+  const co=$('wco'), lg=$('wleg'), key=spec?spec.k:null;
+  if(key!==wcoKey){ wcoKey=key;
+    co.innerHTML=spec?spec.i.map(it=>`<div class="r ${it.cls||''}"><span class="t"><span class="n">${it.n}</span><span class="tx">${it.txt}</span></span></div>`).join(''):'';
+    lg.innerHTML=spec?spec.i.map(it=>`<li class="${(it.cls||'').split(' ').filter(c=>c==='u'||c==='k'||c==='ok').join(' ')}"><b>${it.n}</b><span>${it.txt}</span></li>`).join(''):'';
+    requestAnimationFrame(()=>[...co.children].forEach((r,i)=>setTimeout(()=>r.classList.add('on'),120+i*220))); }
+  if(!spec) return;
+  const sr=stageEl.getBoundingClientRect();
+  spec.i.forEach((it,i)=>{ const r=co.children[i], es=document.getElementById(it.el)?[document.getElementById(it.el)]:[...document.querySelectorAll(it.el)]; if(!r||!es.length) return; const rs=es.map(x=>x.getBoundingClientRect()), L0=Math.min(...rs.map(x=>x.left)), T0=Math.min(...rs.map(x=>x.top)), b={left:L0,top:T0,width:Math.max(...rs.map(x=>x.right))-L0,height:Math.max(...rs.map(x=>x.bottom))-T0}, [x,y,w,h]=it.r||[0,0,100,100], pad=4;
+    r.style.left=(b.left-sr.left+b.width*x/100-pad)+'px'; r.style.top=(b.top-sr.top+b.height*y/100-pad)+'px';
+    r.style.width=(b.width*w/100+pad*2)+'px'; r.style.height=(b.height*h/100+pad*2)+'px';
+    const t=r.querySelector('.t'), tx=t.querySelector('.tx'); if(tx.innerHTML!==it.txt){ tx.innerHTML=it.txt; const li=$('wleg').children[i]; if(li) li.lastElementChild.innerHTML=it.txt; } t.style.transform=''; t.style.top=t.style.bottom=''; t.style.left=''; if(co.classList.contains('wco')) t.style.left=(r.offsetWidth/2-t.offsetWidth/2)+'px';
+    let tb=t.getBoundingClientRect(); const topMin=sr.top+92, botMax=sr.bottom-12;
+    r.classList.remove('fbelow'); if(tb.top<topMin && !r.classList.contains('below')){ r.classList.add('fbelow'); tb=t.getBoundingClientRect(); }
+    r.classList.remove('flip'); if(tb.bottom>botMax || tb.top<topMin){ r.classList.add('flip'); const rr=r.getBoundingClientRect(); t.style.bottom='auto'; t.style.top=(Math.max(topMin,Math.min(botMax-tb.height,rr.top+8))-rr.top)+'px'; } const tr=t.getBoundingClientRect(); let dx=0;
+    if(tr.right>innerWidth-12) dx=innerWidth-12-tr.right; if(tr.left+dx<12) dx=12-tr.left; if(dx) t.style.transform=`translateX(${dx}px)`; });
+}
+function revCallouts(ph){
+  if(ph===revPh) return; revPh=ph; const co=$('co');
+  co.innerHTML=ph.c.map(([x,y,w,h,n,txt,cls])=>`<div class="r ${cls||''}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span class="t"><span class="n">${n}</span><span class="tx">${txt}</span></span></div>`).join('');
+  $('leg').innerHTML=ph.c.map(([,,,,n,txt,cls])=>`<li class="${(cls||'').includes('u')?'u':''}"><b>${n}</b><span>${txt}</span></li>`).join('');
+  const [z,ox,oy]=ph.z; $('zi').style.transformOrigin=`${ox}% ${oy}%`; $('zi').style.transform=`scale(${z})`;
+  requestAnimationFrame(()=>[co.querySelectorAll('.r'),$('leg').children].forEach(L=>[...L].forEach((r,i)=>setTimeout(()=>r.classList.add('on'),120+i*220))));
+}
+/* ---------- runner-style page: rail, pinned chapters, case timelines, agent tabs ---------- */
+const railLinks=[...document.querySelectorAll('.rx-nav a')];
+const railIO=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) railLinks.forEach(l=>l.toggleAttribute('aria-current',l.dataset.to===e.target.dataset.rail)); }),{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('[data-rail]').forEach(el=>railIO.observe(el));
+const RX=document.getElementById('rx'), wide=matchMedia('(min-width:981px)');
+/* #example: bem.ai-style pipeline. IN (the agent's run) → one track through WTFCode → OUT (facts with their source, then a decision).
+   Each step of the story lights more of it: inputs, the stage it reached, the facts found, the call to make. */
+const BM=[
+  { file:'Pricing.kt', ins:['Prompt','Edits','Tests','Run'],
+    stages:[['01','Watch','00:04'],['02','Run','00:09'],['03','Trace','00:10'],['04','Review','00:12']],
+    rows:[['edit','total() +5 −2','git'],['MAX_DISCOUNT','$50.00','index'],['tests','3 pass','run'],['L19 · BULK20','$100 · no test','index',1],['R3 · $100','unclear','review',1]],
+    hold:['Hold the merge','Nobody wrote what an order of exactly $100 should cost.'], ok:['Clear to merge','Requirement written, boundary test added.'],
+    map:[[1,-1,0],[2,0,2],[3,1,3],[4,2,4],[4,3,5,'hold'],[4,3,5,'ok']], bug:[0,0,1,1] },
+  { file:'PaymentService.kt', ins:['Prompt','Edits','Gateway','Logs'],
+    stages:[['01','Watch','00:05'],['02','Run','00:07'],['03','Trace','00:08'],['04','Review','00:11']],
+    rows:[['charge()','guard removed','git'],['authorize()','declined','trace'],['capture()','runs anyway','trace',1],['order','saved as placed','trace',1],['decline test','none','index',1]],
+    hold:['Hold the merge','Put the guard back and test that a decline never reaches capture.'], ok:['Clear to merge','Guard restored, decline test added.'],
+    map:[[1,-1,0],[2,0,1],[3,1,2],[4,2,4],[4,3,5,'hold'],[4,3,5,'ok']], bug:[0,0,1,0] } ];
+const CASES=[...document.querySelectorAll('.rx-case')].map((el,ci)=>{
+  const steps=el.dataset.steps.split('|').map(x=>{ const [t,lab,d,y,bug]=x.split('~'); return {t,lab,d,y:+y,bug:!!bug}; });
+  const n=steps.length, D=BM[ci], dg=el.querySelector('.x-dg'); dg.classList.add('bm');
+  dg.innerHTML=`<svg aria-hidden="true"></svg><canvas class="bm-fx" aria-hidden="true"></canvas>
+    <div class="bm-in"><p class="bm-hd">Agent run · in<small>prompt, edits, tests, logs</small></p><canvas aria-hidden="true"></canvas></div>
+    <div class="bm-mid">${D.ins.map(x=>`<span class="bm-lb">${x}</span>`).join('')}${D.stages.map((s,k)=>`<span class="bm-st${D.bug[k]?' bug':''}"></span><span class="bm-sl${D.bug[k]?' bug':''}">${k%2?`<b>${s[0]} ${s[1]}</b><i>${s[2]}</i>`:`<i>${s[2]}</i><b>${s[0]} ${s[1]}</b>`}</span>`).join('')}</div>
+    <div class="bm-out"><p class="bm-hd">What it means <em>${D.file}</em></p>${D.rows.map(r=>`<div class="bm-row${r[3]?' bug':''}"><span class="k">${r[0]}</span><span class="s">${r[2]}</span><span class="v">${r[1]}</span></div>`).join('')}
+      <div class="bm-dec" aria-live="polite"><p class="bm-hd">Decide · before merge</p><h4>Waiting for review</h4><p>WTFCode has not finished reading the change.</p></div></div>`;
+  const svg=dg.querySelector('svg'), mid=dg.querySelector('.bm-mid'), inEl=dg.querySelector('.bm-in'), out=dg.querySelector('.bm-out'), cv=inEl.querySelector('canvas');
+  const lbs=[...mid.querySelectorAll('.bm-lb')], sts=[...mid.querySelectorAll('.bm-st')], sls=[...mid.querySelectorAll('.bm-sl')], rows=[...out.querySelectorAll('.bm-row')], dec=out.querySelector('.bm-dec');
+  const c={el,steps,i:-1,manual:false,cur:0,parts:[],run:false}, fx=dg.querySelector('.bm-fx'), RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SCR='▒░#%&@$*+=/<>?01';   // bem-style decrypt: random glyphs settle left to right into the real text
+  const decrypt=(node,txt,ms=1400)=>{ if(RM){ node.textContent=txt; return; } const t0=performance.now(), id=(node._dc=(node._dc||0)+1);
+    (function f(now){ if(node._dc!==id) return; const k=Math.min(1,(now-t0)/ms), n=Math.floor(txt.length*k);
+      node.textContent=txt.slice(0,n)+[...txt.slice(n)].map(ch=>ch===' '?' ':Math.random()<.5?SCR[Math.floor(Math.random()*SCR.length)]:ch).join(''); if(k<1) requestAnimationFrame(f); else node.textContent=txt; })(t0); };
+  c.tiles=(now=0)=>{ const W=cv.clientWidth, H=cv.clientHeight; if(!W||!H) return; const dpr=Math.min(2,devicePixelRatio||1);
+    if(cv.width!==Math.round(W*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+    const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); const cell=10, lit=c.i<0?0:D.map[c.i][0]/D.ins.length, fr=Math.floor(now/140);
+    const band=c.geo&&c.geo.ys?c.geo.ys[c.cur]-(cv.getBoundingClientRect().top-dg.getBoundingClientRect().top):-1e3;
+    for(let y=0;y*cell<H-2;y++) for(let x=0;x*cell<W-2;x++){ const h=Math.sin(x*12.9898+y*78.233+ci*7)*43758.5453, r=h-Math.floor(h);
+      const q=Math.sin(x*3.1+y*7.7+fr*1.37)*9301.7, f=q-Math.floor(q);   // a few tiles flip every frame: the run is still coming in
+      const near=Math.abs(y*cell+cell/2-band)<cell*2.2, on=(r<lit*.42) !== (f<.07) || (near&&lit>0&&r<.6);
+      const col=GN.LUT[Math.round(Math.min(1,(x*cell)/W*.8+r*.2)*(GN.N-1))];
+      g.fillStyle=on?col:'rgba(255,255,255,.045)'; g.globalAlpha=on?(near?.85+r*.15:.35+r*.6):1; g.fillRect(x*cell+1,y*cell+1,cell-2,cell-2); } g.globalAlpha=1; };   // dense, like before: every cell a dim tile, the run lit in the ninja's colours
+  c.wire=()=>{ const R=dg.getBoundingClientRect(); if(!R.width) return; const M=mid.getBoundingClientRect(), I=inEl.getBoundingClientRect(), O=out.getBoundingClientRect();
+    if(getComputedStyle(svg).display==='none'){ svg.innerHTML=''; c.tiles(); return; }
+    const mx=M.left-R.left, mw=M.width, cy=M.top-R.top+M.height/2, x0=I.right-R.left, xb=mx+mw*.2, xc=mx+mw*.32, xe=O.left-R.left;
+    const ys=D.ins.map((_,j)=>M.top-R.top+M.height*(.2+.6*j/(D.ins.length-1)));
+    const pin=ys.map(y=>`M${x0} ${y} H${xb} L${xc} ${cy}`), trk=`M${xc} ${cy} H${xe}`;
+    const gx=xb-8; svg.innerHTML=[`<path class="guide" d="M${gx} ${ys[0]-26} V${ys[ys.length-1]+22}"/>`,...pin.map(d=>`<path class="in" d="${d}"/>`),`<path class="tk" d="${trk}"/>`].join('');
+    c.geo={x0,xb,xc,xe,ys,cy,stx:D.stages.map((_,k)=>xc+(xe-xc)*(.12+.235*k))};
+    lbs.forEach((l,j)=>{ l.style.left=(xb-mx)+'px'; l.style.top=(ys[j]-(M.top-R.top))+'px'; });
+    D.stages.forEach((_,k)=>{ const x=xc+(xe-xc)*(.12+.235*k)-mx; sts[k].style.left=x+'px'; sts[k].style.top=(cy-(M.top-R.top))+'px';
+      sls[k].style.left=x+'px'; sls[k].style.top=(cy-(M.top-R.top)+(k%2?12:-44))+'px'; });
+    c.tiles(); c.paint(); };
+  c.paint=()=>{ if(c.i<0) return; const [nin,st,nrow,dc]=D.map[c.i];
+    if(c.cur>=nin) c.cur=Math.max(0,nin-1);
+    svg.querySelectorAll('path.in').forEach((p,j)=>{ p.classList.toggle('on',j===c.cur&&nin>0); p.classList.toggle('past',j<nin&&j!==c.cur); });
+    svg.querySelectorAll('path.tk').forEach(p=>{ p.classList.toggle('on',st>=0); p.classList.toggle('bug',st>=0&&!dc&&!!D.bug[st]); });
+    lbs.forEach((l,j)=>{ l.classList.toggle('on',j<nin); l.classList.toggle('cur',j===c.cur&&nin>0); });
+    sts.forEach((e,k)=>{ e.classList.toggle('on',k===st); e.classList.toggle('past',k<st); }); sls.forEach((e,k)=>{ e.classList.toggle('on',k===st); e.classList.toggle('past',k<st); });
+    rows.forEach((r,k)=>{ const was=r.classList.contains('on'), on=k<nrow; r.classList.toggle('on',on); if(on&&!was) decrypt(r.querySelector('.v'),r.querySelector('.v').dataset.t||(r.querySelector('.v').dataset.t=r.querySelector('.v').textContent)); });
+    dec.classList.toggle('hold',dc==='hold'); dec.classList.toggle('ok',dc==='ok');
+    const [h4,pp]=dc?D[dc]:['Waiting for review','WTFCode has not finished reading the change.']; const H4=dec.querySelector('h4'); if(H4.dataset.t!==h4){ H4.dataset.t=h4; decrypt(H4,h4,1600); } dec.querySelector('p:last-child').textContent=pp; c.tiles(performance.now()); };
+  c.show=k=>{ k=Math.max(0,Math.min(n-1,k)); if(k===c.i) return; c.i=k; const st=steps[k]; c.paint();
+    el.querySelector('.x-dy').textContent=st.t; el.querySelector('.x-lab').textContent=st.lab; el.querySelector('.x-desc').textContent=st.d; };
+  el.querySelector('.prev').onclick=()=>{ c.manual=true; c.show(c.i-1); }; el.querySelector('.next').onclick=()=>{ c.manual=true; c.show(c.i+1); };
+  c.frame=now=>{ if(!c.run) return; requestAnimationFrame(c.frame);
+    const G=c.geo, R=dg.getBoundingClientRect(), dpr=Math.min(2,devicePixelRatio||1);
+    if(fx.width!==Math.round(R.width*dpr)){ fx.width=Math.round(R.width*dpr); fx.height=Math.round(R.height*dpr); }
+    const g=fx.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,R.width,R.height);
+    if(!(now-(c.tt||0)<140)){ c.tt=now; c.tiles(now); }
+    if(!G||c.i<0||getComputedStyle(svg).display==='none') return;
+    const [nin,st,,dc]=D.map[c.i]; if(!nin) return;
+    const cur=Math.floor(now/2200)%nin; if(cur!==c.cur){ c.cur=cur; c.paint(); }
+    const end=dc?G.xe:st>=0?G.stx[st]:G.xc;   // packets only travel as far as the review has got
+    if(now-(c.ts||0)>110){ c.ts=now; c.parts.push({d:0,j:c.cur,v:150+Math.random()*60}); }
+    const y=G.ys, segs=j=>[[G.x0,y[j],G.xb,y[j]],[G.xb,y[j],G.xc,G.cy],[G.xc,G.cy,end,G.cy]];
+    c.parts=c.parts.filter(p=>{ p.d+=p.v/60; let d=p.d, at=null, L=0;
+      for(const [a,b,e,f] of segs(p.j)){ const l=Math.hypot(e-a,f-b); if(d<=l){ at=[a+(e-a)*d/l,b+(f-b)*d/l]; break; } d-=l; L+=l; }
+      if(!at) return false;
+      const bugAt=st>=0&&!dc&&D.bug[st], red=bugAt&&at[0]>=G.stx[st]-40;
+      g.globalAlpha=Math.min(1,p.d/30); g.fillStyle=red?'#ff5a5f':'#b7b6ff'; g.fillRect(Math.round(at[0])-2,Math.round(at[1])-2,4,4); return true; });
+    g.globalAlpha=1; };
+  if(!RM) new IntersectionObserver(es=>{ const v=es[0].isIntersecting; if(v&&!c.run){ c.run=true; requestAnimationFrame(c.frame); rows.forEach(r=>{ if(r.classList.contains('on')){ const V=r.querySelector('.v'); decrypt(V,V.dataset.t||(V.dataset.t=V.textContent)); } }); const H4=dec.querySelector('h4'); decrypt(H4,H4.dataset.t||H4.textContent,1600); } if(!v){ c.run=false; c.parts=[]; } }).observe(dg);
+  new ResizeObserver(()=>c.wire()).observe(dg); c.show(0);
+  if(matchMedia('(max-width:980px)').matches){   // no pinned scroll on small screens: play the steps once when the chart comes into view
+    let tm=0; new IntersectionObserver(es=>{ if(!es[0].isIntersecting){ clearInterval(tm); tm=0; return; }
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){ c.show(n-1); return; }
+      if(!tm&&!c.manual){ if(c.i>=n-1) c.show(0); tm=setInterval(()=>{ if(c.manual||c.i>=n-1){ clearInterval(tm); return; } c.show(c.i+1); },1600); } },{threshold:.45}).observe(dg); }
+  return c; });
+function rxScroll(){
+  document.body.classList.toggle('rx-on', RX.getBoundingClientRect().top<=0);
+  document.querySelectorAll('.rx-pin').forEach(sec=>{
+    const kids=[...sec.querySelectorAll(':scope > .rx-stick > [data-i]')], n=kids.length;
+    if(!wide.matches){ kids.forEach(k=>k.classList.add('on')); return; }
+    const r=sec.getBoundingClientRect(), p=Math.max(0,Math.min(.9999,-r.top/(sec.offsetHeight-innerHeight))), f=p*n, i=Math.floor(f);
+    kids.forEach((k,j)=>k.classList.toggle('on',j===i));
+    kids.forEach((k,j)=>{ const v=k.querySelector('video'); if(v){ const play=j===i && r.top<innerHeight && r.bottom>0; if(play && v.paused) v.play().catch(()=>{}); if(!play && !v.paused) v.pause(); } });
+    if(sec.id==='example'){ const c=CASES[i]; if(c && !c.manual) c.show(Math.floor((f-i)*c.steps.length*1.15)); CASES.forEach((o,j)=>{ if(j!==i) o.manual=false; }); }
+  });
+}
+let rxQ=0; const rxTick=()=>{ if(!rxQ) rxQ=requestAnimationFrame(()=>{ rxQ=0; rxScroll(); }); };   // one layout read per frame, not per scroll event
+addEventListener('scroll',rxTick,{passive:true}); addEventListener('resize',rxTick); rxScroll();
+/* agent picker: a sliding marker (21st.dev "animated tabs"), the command decrypts into the new agent's
+   (21st.dev "Decrypt Text"), then the terminal replays the run line by line (Magic UI "Terminal" on 21st.dev) */
+const TASK='"Cap every discount at $50 and add a test"';
+const AGENTS={claude:{cmd:'claude '+TASK,out:['⏺ Read(shop/Pricing.kt)','⏺ Update(shop/Pricing.kt)  +5 −2','⏺ Bash(./gradlew test)  3 passed']},
+  codex:{cmd:'codex '+TASK,out:['• Explored shop/Pricing.kt','• Edited shop/Pricing.kt (+5 −2)','• Ran ./gradlew test  3 passed']},
+  cursor:{cmd:'cursor-agent '+TASK,out:['→ Read Pricing.kt','→ Edit Pricing.kt  +5 −2','→ Shell ./gradlew test  3 passed']}};
+const agentCmd=$('agentCmd'), termOut=[...document.querySelectorAll('#agentTerm .x-o')], agentInd=document.querySelector('.x-ind');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches, GLY='8X#%@S:;!';
+let termRun=0;
+function moveInd(bt){ if(agentInd){ agentInd.style.top=bt.offsetTop+'px'; agentInd.style.height=bt.offsetHeight+'px'; } }
+function decrypt(el,txt,ms,done){
+  if(RM){ el.textContent=txt; return done&&done(); }
+  const from=el.textContent, n=Math.max(from.length,txt.length), t0=performance.now(), id=termRun;
+  (function step(now){ if(id!==termRun) return; const k=Math.min(1,(now-t0)/ms), fixed=Math.floor(k*n);
+    let o=''; for(let i=0;i<n;i++){ if(i<fixed) o+=txt[i]||''; else if(i<txt.length) o+=txt[i]===' '?' ':GLY[(i*7+Math.floor(now/45))%GLY.length]; }
+    el.textContent=o; if(k<1) requestAnimationFrame(step); else { el.textContent=txt; done&&done(); } })(t0);
+}
+function playAgent(key){
+  const a=AGENTS[key], id=++termRun;
+  termOut.forEach((l,i)=>{ if(i<3) l.innerHTML='<span class="x-t"></span>'; l.querySelector('.x-t') && (l.querySelector('.x-t').textContent=a.out[i]); l.classList.add('x-hid'); });
+  decrypt(agentCmd,a.cmd,RM?0:520,()=>termOut.forEach((l,i)=>RM?l.classList.remove('x-hid'):setTimeout(()=>{ if(id===termRun) l.classList.remove('x-hid'); },260+i*380)));
+}
+document.querySelectorAll('[data-agent]').forEach(bt=>bt.onclick=()=>{ document.querySelectorAll('[data-agent]').forEach(x=>x.setAttribute('aria-selected',x===bt)); moveInd(bt); playAgent(bt.dataset.agent); });
+{ const first=document.querySelector('[data-agent][aria-selected="true"]'); moveInd(first); addEventListener('resize',()=>moveInd(document.querySelector('[data-agent][aria-selected="true"]')));
+  termOut.forEach((l,i)=>{ if(i<3) l.innerHTML='<span class="x-t">'+AGENTS.claude.out[i]+'</span>'; });
+  if(!RM){ termOut.forEach(l=>l.classList.add('x-hid')); new IntersectionObserver((es,ob)=>{ if(es[0].isIntersecting){ ob.disconnect(); termOut.forEach((l,i)=>setTimeout(()=>l.classList.remove('x-hid'),300+i*380)); } },{threshold:.5}).observe($('agentTerm')); } }
+
+/* ---------- mockup switches ---------- */
+
+initStory();
+</script>
+<script>(()=>{   // hero recording plays only while it is on screen, never under reduced motion
+  const v=document.getElementById('heroWatch'); if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  new IntersectionObserver(es=>{ es[0].isIntersecting ? v.play().catch(()=>{}) : v.pause(); },{threshold:.35}).observe(v);
+})();</script>
+</body>
+</html>

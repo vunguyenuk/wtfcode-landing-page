@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WTFCode · See what your agent changed before you merge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#040607; --surface:#0a1214; --surface-2:#0f1c1f;
+    --line:rgba(234,252,255,.10); --line-strong:rgba(234,252,255,.18);
+    --text:#eafcff; --muted:#7fb3bd; --dim:rgba(234,252,255,.5);
+    --a:#2dd4bf; --a-hi:#5eead4; --b:#a78bfa; --b-hi:#c4b5fd;
+    --bug:#ff5a5f; --fixed:#4ade80;
+    --sans:"Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --mono:"Geist Mono", ui-monospace, Menlo, monospace;
+    --wrap:1200px; --pad:40px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;overflow-x:clip}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad);position:relative}
+  .label{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .hl{color:var(--a-hi)}
+  h1,h2,h3{font-weight:500;margin:0;letter-spacing:-.02em}
+  h2{font-size:clamp(28px,3.4vw,44px);line-height:1.08}
+  p{margin:0}
+  .btn{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--sans);padding:13px 18px;border-radius:8px;border:1px solid transparent;white-space:nowrap}
+  .btn.primary{background:var(--a-hi);color:#04110f}
+  .btn.ghost{border-color:var(--line-strong)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--a-hi);outline-offset:2px}
+
+  nav{position:sticky;top:0;z-index:30;background:rgba(4,6,7,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{font:600 16px var(--sans);display:flex;gap:8px;align-items:center}
+  .logo svg{width:26px;height:26px}
+  .links{display:flex;gap:28px}
+  .links a{font:12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .links a:hover{color:var(--text)}
+  .navr .btn{padding:9px 13px;font-size:13px}
+
+  /* ---------- ninja ---------- */
+  .ninja{position:absolute;pointer-events:none;filter:drop-shadow(0 0 .6px rgba(200,220,255,.55)) drop-shadow(0 14px 22px rgba(0,0,0,.55))}
+  .ninja svg{width:100%;height:auto;display:block;overflow:visible}
+  .n-tails{transform-box:fill-box;transform-origin:0% 60%;animation:tails 1.1s ease-in-out infinite alternate}
+  .n-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4.2s infinite}
+  @keyframes tails{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+  .bang{position:absolute;left:50%;top:-34px;transform:translate(-50%,8px) scale(.4);opacity:0;font:600 22px var(--mono);color:#04110f;background:var(--a-hi);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:.25s cubic-bezier(.3,1.6,.5,1)}
+  .bang.on{opacity:1;transform:translate(-50%,0) scale(1)}
+  .shuriken{position:absolute;width:30px;height:30px;pointer-events:none;opacity:0}
+  .shuriken svg{width:100%;height:100%;display:block}
+
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:5fr 7fr;gap:40px;align-items:start;min-height:calc(100vh - 60px);padding:72px 0 40px}
+  .hero .label{color:var(--a)}
+  h1{font-size:clamp(40px,5.2vw,68px);line-height:1;letter-spacing:-.035em;margin-top:18px;max-width:11ch}
+  .sub{margin-top:22px;max-width:40ch;font-size:17px;color:rgba(234,252,255,.78)}
+  .ctas{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
+  .meta{margin-top:14px;font:12px var(--mono);color:var(--dim)}
+  .hero-art{position:relative;padding-top:170px}
+  .rope-ninja{right:6%;top:6px;width:150px;transform-origin:50% -600px;transition:transform 1.1s cubic-bezier(.25,1.35,.45,1)}
+  .rope-ninja.up{transform:translateY(-260px)}
+  .rope-ninja.sway{animation:sway 3.4s ease-in-out infinite}
+  @keyframes sway{0%,100%{rotate:-2.5deg}50%{rotate:2.5deg}}
+  .win{border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
+  .win .bar{display:flex;align-items:center;gap:12px;height:38px;padding:0 14px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--dim)}
+  .win .bar .dots{display:flex;gap:6px}.win .bar .dots i{width:10px;height:10px;border-radius:50%;background:rgba(234,252,255,.14)}
+  .win .bar .r{margin-left:auto}
+  .vidbox{position:relative;aspect-ratio:16/9;background:#060b0c}
+  .vidbox video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .l19{position:absolute;left:27.2%;top:59.6%;width:36%;height:3.2%;border:2px solid var(--bug);border-radius:3px;opacity:0;transition:opacity .3s;box-shadow:0 0 0 4px rgba(255,90,95,.15)}
+  .l19.on{opacity:1}
+  .hero-cap{margin-top:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font:13px/1.4 var(--mono);color:var(--dim);min-height:40px}
+  .hero-cap b{color:var(--bug);font-weight:500}
+  .hero-cap button{background:none;border:1px solid var(--line-strong);color:var(--text);font:12px var(--mono);padding:7px 10px;border-radius:6px;cursor:pointer}
+
+  section.block{padding:140px 0 0}
+  .kicker{color:var(--a)}
+
+  /* ---------- the bug ---------- */
+  .bug{display:grid;grid-template-columns:5fr 7fr;gap:40px;align-items:center}
+  .bug h2{margin-top:14px}
+  .bug p.lead{margin-top:18px;color:rgba(234,252,255,.75);max-width:42ch}
+  .tests{margin-top:26px;border-top:1px solid var(--line);font:13px/1 var(--mono)}
+  .tests div{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);color:rgba(234,252,255,.8)}
+  .tests span{width:16px;color:var(--fixed)}
+  .tests .q{color:var(--bug)} .tests .q span{color:var(--bug)}
+  .bug-stage{position:relative;padding-left:150px}
+  .disc{position:absolute;left:-10px;bottom:30px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(45,212,191,.32),rgba(45,212,191,.08) 60%,transparent 70%)}
+  .crouch-ninja{left:6px;bottom:44px;width:150px}
+  .code{position:relative;font:14px/1.9 var(--mono);padding:16px 0}
+  .code .ln{display:grid;grid-template-columns:48px 1fr 44px;white-space:pre}
+  .code .no{color:var(--dim);text-align:right;padding-right:16px}
+  .code .gut{position:relative}
+  .code .ln.hot{background:rgba(255,90,95,.12)}
+  .code .ln.hot .no{color:var(--bug)}
+  .kw{color:var(--b-hi)} .fn{color:var(--a-hi)} .st{color:#e8d9a8} .cm{color:var(--dim)}
+  .tag-under{margin-top:12px;font:13px/1.4 var(--mono);color:var(--dim);opacity:0;transform:translateY(6px);transition:.4s}
+  .tag-under.on{opacity:1;transform:none}
+  .tag-under b{color:var(--bug);font-weight:500}
+
+  /* ---------- path through the system ---------- */
+  .path{height:300vh;position:relative;margin-top:100px}
+  .path-pin{position:sticky;top:60px;height:calc(100vh - 60px);display:flex;flex-direction:column;justify-content:center}
+  .path-head{max-width:640px}
+  .path-head p{margin-top:14px;color:rgba(234,252,255,.72)}
+  .svc-row{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:36px;margin-top:190px}
+  .svc{position:relative;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);padding:14px 16px 16px;transition:border-color .3s,box-shadow .3s}
+  .svc header{display:flex;justify-content:space-between;align-items:center;font:12px var(--mono);color:var(--dim);margin-bottom:10px}
+  .svc header b{font:500 15px var(--sans);color:var(--text)}
+  .svc code{display:block;font:12.5px/1.8 var(--mono);color:rgba(234,252,255,.78);white-space:pre;overflow:hidden}
+  .svc code i{font-style:normal;display:block;border-radius:3px;padding:0 4px;margin:0 -4px;transition:background .3s,color .3s}
+  .svc.visited{border-color:rgba(94,234,212,.55)}
+  .svc.hot{border-color:var(--bug);box-shadow:0 0 0 4px rgba(255,90,95,.12)}
+  .svc.hot code i.bad{background:rgba(255,90,95,.16);color:#ffb4b6}
+  .svc .out{margin-top:10px;font:12px var(--mono);color:var(--dim);opacity:.35;transition:.3s}
+  .svc.done .out{opacity:1;color:var(--text)}
+  .svc .out b{color:var(--bug);font-weight:500}
+  .svc-row::before{content:"";position:absolute;left:4%;right:4%;top:50%;border-top:2px dashed rgba(234,252,255,.14);z-index:-1}
+  .path-ninja{left:0;top:0;width:96px}
+  .path-tag{position:absolute;font:12.5px/1.4 var(--mono);background:rgba(10,18,20,.95);border:1px solid var(--bug);color:var(--text);padding:8px 10px;border-radius:6px;opacity:0;transition:opacity .3s;white-space:nowrap}
+  .path-tag.on{opacity:1}
+  .path-tag b{color:var(--bug);font-weight:500}
+
+  /* ---------- features ---------- */
+  .feat{display:grid;grid-template-columns:4fr 8fr;gap:48px;align-items:center;margin-top:120px}
+  .feat:nth-of-type(even){grid-template-columns:8fr 4fr}
+  .feat:nth-of-type(even) .feat-copy{order:2}
+  .feat .num{font:12px var(--mono);color:var(--a)}
+  .feat h3{font-size:28px;margin-top:10px;letter-spacing:-.02em}
+  .feat p{margin-top:12px;color:rgba(234,252,255,.72)}
+  .feat ul{margin:18px 0 0;padding:0;list-style:none;font:13px/1.5 var(--mono);color:var(--dim)}
+  .feat li{padding:7px 0;border-top:1px solid var(--line)}
+  .feat li b{color:var(--text);font-weight:500}
+  .mini{position:relative;height:120px;margin-top:22px}
+  .mini .ninja{left:0;bottom:0;width:96px}
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- CTA ---------- */
+  .cta{margin:160px 0 0;padding:90px 0 110px;border-top:1px solid var(--line);display:grid;grid-template-columns:7fr 5fr;gap:40px;align-items:center}
+  .cta h2{font-size:clamp(34px,4.4vw,58px);line-height:1.02;max-width:14ch}
+  .cta p{margin-top:16px;color:rgba(234,252,255,.72)}
+  .cta-art{position:relative;height:340px}
+  .cta-art .disc{left:50%;top:50%;bottom:auto;width:300px;height:300px;transform:translate(-50%,-50%)}
+  .jump-ninja{left:50%;top:40px;width:190px;margin-left:-95px;animation:hop 1.6s ease-in-out infinite}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+  .cta-art .shuriken{opacity:1;animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;font:12px var(--mono);color:var(--dim)}
+  footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+  @media (max-width:880px){
+    :root{--pad:20px}
+    .links{display:none}
+    .hero,.bug,.cta{grid-template-columns:1fr}
+    .hero{padding-top:44px;min-height:0}
+    .hero-art{padding-top:150px;overflow:hidden;border-top:1px dashed var(--line-strong)}
+    .rope-ninja{width:110px;right:6%;top:4px}
+    .bug>*,.hero>*{min-width:0}
+    .code{overflow-x:auto}
+    .path-tag{display:none}
+    .bug-stage{padding-left:0;padding-top:150px}
+    .disc{left:auto;right:auto;top:0;bottom:auto;width:160px;height:160px}
+    .crouch-ninja{left:10px;top:20px;bottom:auto;width:120px}
+    .code{font-size:12px}
+    .code .ln{grid-template-columns:34px 1fr 30px}
+    .code .no{padding-right:10px}
+    .path{height:340vh}
+    .svc-row{grid-template-columns:1fr;gap:12px;margin-top:22px;margin-right:90px}
+    .svc{padding:10px 12px}
+    .svc code{font-size:11.5px;line-height:1.6}
+    .svc-row::before{display:none}
+    .path-ninja{width:72px}
+    .feat,.feat:nth-of-type(even){grid-template-columns:1fr;gap:24px;margin-top:90px}
+    .feat:nth-of-type(even) .feat-copy{order:0}
+    .cta-art{height:300px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .n-tails,.n-eyes,.rope-ninja.sway,.jump-ninja,.cta-art .shuriken{animation:none}
+    .reveal{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="logo" href="#"><svg viewBox="-70 -130 140 130" aria-hidden="true" id="logoNinja"></svg>WTFCode</a>
+    <div class="links"><a href="#bug">Example</a><a href="#path">How it works</a><a href="#features">Features</a><a href="#cta">Download</a></div>
+    <div class="navr"><a class="btn primary" href="#cta">Download</a></div>
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="label">Watch mode · Claude Code &amp; Codex</div>
+      <h1>See what your agent changed <span class="hl">before you merge.</span></h1>
+      <p class="sub">WTFCode watches your agent edit, runs your whole repo on your Mac, and explains every line it touched.</p>
+      <div class="ctas"><a class="btn primary" href="#cta"> Download for Mac</a><a class="btn ghost" href="#bug">See the example ↓</a></div>
+      <div class="meta">Apple silicon · macOS 12+ · your code never leaves your Mac</div>
+    </div>
+    <div class="hero-art">
+      <div class="ninja rope-ninja up" id="ropeNinja" aria-hidden="true"><div class="bang" id="heroBang">!</div></div>
+      <div class="win">
+        <div class="bar"><div class="dots"><i></i><i></i><i></i></div><span>WTFCode · Watch mode · Pricing.kt</span><span class="r">Claude Code · working</span></div>
+        <div class="vidbox">
+          <video id="vWatch" src="media/watch-pricing.mp4" poster="media/watch-pricing.jpg" muted playsinline preload="auto" aria-label="WTFCode Watch mode following Claude Code as it edits Pricing.kt"></video>
+          <div class="l19" id="heroL19"></div>
+        </div>
+      </div>
+      <div class="hero-cap" aria-live="polite"><span id="heroCapTxt">Claude Code: “Cap every discount at $50 and add a test.”</span><button id="replay" type="button">↻ Replay</button></div>
+    </div>
+  </header>
+
+  <section class="block" id="bug" aria-labelledby="bugH">
+    <div class="bug">
+      <div class="reveal">
+        <div class="label kicker">Example · corner-shop</div>
+        <h2 id="bugH">The tests pass. <span class="hl">What happens at exactly $100?</span></h2>
+        <p class="lead">The agent capped every discount at $50 and the build is green. But line 19 uses <span class="st" style="font-family:var(--mono)">&gt;=</span>, so an order of exactly $100 with BULK20 also gets 20% off. No test says whether it should.</p>
+        <div class="tests" aria-label="Tests in PricingTest.kt">
+          <div><span>✓</span>$50 cart · no bulk discount</div>
+          <div><span>✓</span>$200 cart · 20% off</div>
+          <div><span>✓</span>$400 cart · discount capped at $50</div>
+          <div class="q"><span>?</span>exactly $100 · no test</div>
+        </div>
+      </div>
+      <div class="bug-stage" id="bugStage">
+        <div class="disc" aria-hidden="true"></div>
+        <div class="ninja crouch-ninja" id="crouchNinja" aria-hidden="true"><div class="bang" id="bugBang">!</div></div>
+        <div class="win">
+          <div class="bar"><div class="dots"><i></i><i></i><i></i></div><span>Pricing.kt</span><span class="r">step 2 / 3</span></div>
+          <div class="code" id="codeCard">
+<div class="ln"><span class="no">8</span><span><span class="kw">val</span> BULK_FROM = Money.<span class="fn">dollars</span>(100)</span><span class="gut"></span></div>
+<div class="ln"><span class="no"> </span><span class="cm">…</span><span class="gut"></span></div>
+<div class="ln"><span class="no">16</span><span><span class="kw">fun</span> <span class="fn">discount</span>(subtotal: Money, code: String?): Money {</span><span class="gut"></span></div>
+<div class="ln"><span class="no">17</span><span>  <span class="kw">if</span> (code == <span class="kw">null</span>) <span class="kw">return</span> Money.ZERO</span><span class="gut"></span></div>
+<div class="ln"><span class="no">18</span><span>  <span class="cm">// BULK20: 20% off large orders</span></span><span class="gut"></span></div>
+<div class="ln" id="line19"><span class="no">19</span><span>  <span class="kw">if</span> (code == <span class="st">"BULK20"</span> &amp;&amp; subtotal.cents &gt;= BULK_FROM.cents) {</span><span class="gut" id="gut19"></span></div>
+<div class="ln"><span class="no">20</span><span>    <span class="kw">return</span> subtotal.<span class="fn">percent</span>(20)</span><span class="gut"></span></div>
+<div class="ln"><span class="no">21</span><span>  }</span><span class="gut"></span></div>
+<div class="ln"><span class="no">22</span><span>  <span class="kw">return</span> Money.ZERO</span><span class="gut"></span></div>
+<div class="ln"><span class="no">23</span><span>}</span><span class="gut"></span></div>
+          </div>
+        </div>
+        <div class="shuriken" id="shuriken" aria-hidden="true"></div>
+        <p class="tag-under" id="bugTag"><b>L19 · unclear</b> · $100.00 + BULK20 → $80.00. Is that intended? Write it down, add the test.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="path" id="path" aria-labelledby="pathH">
+  <div class="path-pin">
+    <div class="wrap" id="pathWrap">
+      <div class="path-head">
+        <div class="label kicker">Run all + Superlog</div>
+        <h2 id="pathH">Follow the $100 order through every service.</h2>
+        <p id="pathTxt">WTFCode runs your whole repo on your Mac and traces one request end to end.</p>
+      </div>
+      <div class="svc-row" id="svcRow">
+        <article class="svc" data-i="0"><header><b>storefront</b><span>ts</span></header><code><i>cart.total = $100.00</i><i>code = "BULK20"</i><i>POST /checkout</i></code><div class="out">→ gateway</div></article>
+        <article class="svc" data-i="1"><header><b>gateway</b><span>go</span></header><code><i>route /checkout</i><i>pricing.Total(cart)</i><i>ledger.Post(order)</i></code><div class="out">200 OK · 41 ms</div></article>
+        <article class="svc" data-i="2"><header><b>pricing</b><span>kt</span></header><code><i>discount(subtotal, code)</i><i class="bad">cents &gt;= BULK_FROM</i><i>  return percent(20)</i></code><div class="out"><b>$100.00 → $80.00 · no test</b></div></article>
+        <article class="svc" data-i="3"><header><b>ledger</b><span>rs</span></header><code><i>post(order)</i><i>amount: 80.00</i><i>discount: 20.00</i></code><div class="out">posted order_1041</div></article>
+      </div>
+    </div>
+    <div class="ninja path-ninja" id="pathNinja" aria-hidden="true"><div class="bang" id="pathBang">!</div></div>
+  </div>
+</section>
+
+<div class="wrap" id="features">
+  <section class="feat">
+    <div class="feat-copy reveal">
+      <div class="num">01 · Watch mode</div>
+      <h3>Every edit, next to the step that made it.</h3>
+      <p>Follow Claude Code or Codex as it works. Stop it at the first wrong turn, not after the summary.</p>
+      <ul><li><b>step 2</b> edit Pricing.kt +5 −2</li><li><b>computed</b> 3 callers of Pricing.total() affected</li></ul>
+      <div class="mini"><div class="ninja" data-pose="peek" aria-hidden="true"></div></div>
+    </div>
+    <div class="win reveal"><div class="bar"><div class="dots"><i></i><i></i><i></i></div><span>Watch mode</span></div><div class="vidbox"><video data-auto src="media/watch-pricing.mp4" poster="media/watch-pricing.jpg" muted playsinline loop preload="metadata" aria-label="Watch mode recording"></video></div></div>
+  </section>
+  <section class="feat">
+    <div class="feat-copy reveal">
+      <div class="num">02 · Run all + Superlog</div>
+      <h3>Your whole repo running, one log for all of it.</h3>
+      <p>Start every service with one click. Superlog lines up their output by request, so one order reads top to bottom.</p>
+      <ul><li><b>pricing</b> total($100.00, BULK20) = $80.00</li><li><b>ledger</b> posted order_1041 · $80.00</li></ul>
+      <div class="mini"><div class="ninja" data-pose="crouch" aria-hidden="true"></div></div>
+    </div>
+    <div class="win reveal"><div class="bar"><div class="dots"><i></i><i></i><i></i></div><span>Superlog · corner-shop</span></div><div class="vidbox"><video data-auto src="media/superlog.mp4" muted playsinline loop preload="metadata" aria-label="Superlog recording"></video></div></div>
+  </section>
+  <section class="feat">
+    <div class="feat-copy reveal">
+      <div class="num">03 · Review against requirements</div>
+      <h3>Write what the change must do. Check it before merge.</h3>
+      <p>Each requirement comes back met, not met or unclear, with the lines that decide it.</p>
+      <ul><li><b>R1 met</b> 12 items with BULK20 → 20% off</li><li><b>R3 unclear</b> exactly $100 → no test says</li></ul>
+      <div class="mini"><div class="ninja" data-pose="stand" aria-hidden="true"></div></div>
+    </div>
+    <div class="win reveal"><div class="bar"><div class="dots"><i></i><i></i><i></i></div><span>Code review · PR #12</span></div><div class="vidbox"><video data-auto src="media/code-review.mp4" muted playsinline loop preload="metadata" aria-label="Code review recording"></video></div></div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="cta" id="cta">
+    <div class="reveal">
+      <h2>Know what your agent changed <span class="hl">before you merge.</span></h2>
+      <p>Free while in beta. Runs on your Mac; your code never leaves it.</p>
+      <div class="ctas"><a class="btn primary" href="#"> Download for Mac</a><a class="btn ghost" href="#">Read the docs</a></div>
+    </div>
+    <div class="cta-art" aria-hidden="true">
+      <div class="disc"></div>
+      <div class="shuriken" style="left:8%;top:52%"></div>
+      <div class="shuriken" style="right:8%;top:30%;width:38px;height:38px"></div>
+      <div class="ninja jump-ninja" data-pose="jump"></div>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="wrap"><span>WTFCode · prototype</span><span>Mockup · animated landing</span></div></footer>
+
+<script>
+/* ---------- chibi ninja (SVG) ----------
+   Shape follows the reference: big rounded hood, dark headband with two tails,
+   skin eye band with round eyes, small body, crossed sash, stubby outlined limbs.
+   Sash and accents use the brand teal; red stays reserved for bugs. */
+const C={ink:'#06080d',navy:'#35415b',navyD:'#283249',hi:'#5d6b88',band:'#151a24',skin:'#f2cb98',skinD:'#de9f71',sash:'#2dd4bf',sashD:'#12a594',steel:'#c9d3e2',hilt:'#e3c15a',rope:'#e6ebf2'};
+const P={ // limbs as polylines in body space (feet on y=70)
+  stand:{bodyY:0,la:[[-30,-4],[-44,26]],ra:[[30,-4],[44,26]],ll:[[-15,36],[-17,70]],rl:[[15,36],[17,70]]},
+  peek: {bodyY:0,la:[[-30,-4],[-44,26]],ra:[[30,-4],[52,-30]],ll:[[-15,36],[-17,70]],rl:[[15,36],[17,70]],look:1},
+  crouch:{bodyY:14,la:[[-30,10],[-42,40]],ra:[[30,10],[72,4]],ll:[[-15,50],[-46,52],[-44,70]],rl:[[15,50],[44,48],[48,70]],katana:1},
+  jump: {bodyY:-6,la:[[-30,-10],[-78,-26]],ra:[[30,-10],[78,-26]],ll:[[-14,30],[-16,64]],rl:[[14,30],[26,44],[16,58]]},
+  hang: {bodyY:0,la:[[-30,-4],[-70,14]],ra:[[30,-4],[8,60]],ll:[[-8,36],[-6,74]],rl:[[8,36],[6,74]],rope:1},
+};
+let uid=0;
+function limb(pts,w,fill){
+  const d='M'+pts.map(p=>p.join(',')).join(' L');
+  return `<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="${w+8}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function ninjaSVG(pose='stand',o={}){
+  const p=P[pose]||P.stand, id='n'+(uid++), by=p.bodyY, look=(o.look??p.look??0)*5;
+  const T=y=>y+by;
+  const head=`M-60,${T(-50)} C-62,${T(-112)} -40,${T(-126)} 0,${T(-126)} C40,${T(-126)} 62,${T(-112)} 60,${T(-50)} C60,${T(-18)} 40,${T(-8)} 0,${T(-8)} C-40,${T(-8)} -60,${T(-18)} -60,${T(-50)} Z`;
+  let s=`<defs><clipPath id="${id}h"><path d="${head}"/></clipPath><clipPath id="${id}t"><path d="M-34,${T(-16)} C-38,${T(10)} -34,${T(30)} -26,${T(42)} L26,${T(42)} C34,${T(30)} 38,${T(10)} 34,${T(-16)} Z"/></clipPath></defs>`;
+  s+=`<g${p.rope?' transform="rotate(180 0 -25)"':''}>`;
+  if(!p.rope) s+=`<ellipse cx="0" cy="74" rx="46" ry="7" fill="rgba(45,212,191,.16)"/>`;
+  if(p.rope) s+=`<line x1="0" y1="20" x2="0" y2="1400" stroke="${C.ink}" stroke-width="11"/><line x1="0" y1="20" x2="0" y2="1400" stroke="${C.rope}" stroke-width="6"/>`;
+  if(p.katana) s+=limb([[-92,T(-6)],[88,T(22)]],10,C.navyD)+limb([[-92,T(-6)],[-66,T(-2)]],10,C.hilt);
+  s+=limb(p.ll,22,C.navyD)+limb(p.rl,22,C.navy)+limb(p.la,18,C.navyD);
+  // torso, sash, belt
+  s+=`<path d="M-34,${T(-16)} C-38,${T(10)} -34,${T(30)} -26,${T(42)} L26,${T(42)} C34,${T(30)} 38,${T(10)} 34,${T(-16)} Z" fill="${C.navy}" stroke="${C.ink}" stroke-width="5"/>`;
+  s+=`<g clip-path="url(#${id}t)"><path d="M-30,${T(-12)} L24,${T(30)}" stroke="${C.sashD}" stroke-width="11"/><path d="M30,${T(-12)} L-24,${T(30)}" stroke="${C.sash}" stroke-width="11"/><rect x="-40" y="${T(28)}" width="80" height="10" fill="${C.band}"/></g>`;
+  s+=limb(p.ra,18,C.navy);
+  // headband tails (behind head)
+  s+=`<g class="n-tails"><path d="M52,${T(-92)} C72,${T(-104)} 88,${T(-120)} 104,${T(-126)} L110,${T(-112)} C96,${T(-104)} 80,${T(-90)} 60,${T(-80)} Z" fill="${C.band}" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/><path d="M56,${T(-84)} C78,${T(-88)} 96,${T(-96)} 114,${T(-94)} L112,${T(-80)} C96,${T(-80)} 80,${T(-76)} 58,${T(-72)} Z" fill="${C.band}" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/></g>`;
+  // hood
+  s+=`<path d="${head}" fill="${C.navy}"/><g clip-path="url(#${id}h)">`;
+  s+=`<path d="${head}" fill="none" stroke="${C.navyD}" stroke-width="16" transform="translate(6 8)" opacity=".7"/>`;
+  s+=`<rect x="-70" y="${T(-100)}" width="140" height="19" fill="${C.band}"/>`;
+  s+=`<rect x="-44" y="${T(-76)}" width="88" height="36" rx="16" fill="${C.skin}"/><rect x="-44" y="${T(-76)}" width="88" height="7" fill="${C.skinD}"/>`;
+  s+=`<g class="n-eyes" transform="translate(${look} 0)"><ellipse cx="-19" cy="${T(-57)}" rx="8.5" ry="10.5" fill="${C.ink}"/><ellipse cx="19" cy="${T(-57)}" rx="8.5" ry="10.5" fill="${C.ink}"/><circle cx="-16" cy="${T(-61)}" r="3" fill="#fff"/><circle cx="22" cy="${T(-61)}" r="3" fill="#fff"/></g>`;
+  s+=`<ellipse cx="-30" cy="${T(-110)}" rx="13" ry="6" fill="${C.hi}" transform="rotate(-24 -30 ${T(-110)})"/></g>`;
+  s+=`<path d="${head}" fill="none" stroke="${C.ink}" stroke-width="5"/>`;
+  s+='</g>';
+  return s;
+}
+function mountNinja(el,pose,o){
+  if(el.dataset.cur===pose+(o&&o.look)) return; el.dataset.cur=pose+(o&&o.look);
+  let svg=el.querySelector('svg'); if(!svg){ svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','-120 -140 240 220'); el.prepend(svg); }
+  svg.innerHTML=ninjaSVG(pose,o);
+}
+const SHURI=`<svg viewBox="-50 -50 100 100"><path d="M0,-46 L11,-11 L46,0 L11,11 L0,46 L-11,11 L-46,0 L-11,-11 Z" fill="${C.steel}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/><circle r="9" fill="${C.ink}"/><circle r="5" fill="#fff"/></svg>`;
+document.querySelectorAll('.shuriken').forEach(s=>s.innerHTML=SHURI);
+document.getElementById('logoNinja').innerHTML=ninjaSVG('stand').replace(/<g class="n-tails">[\s\S]*?<\/g>/,'');
+document.querySelectorAll('[data-pose]').forEach(el=>mountNinja(el,el.dataset.pose));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- hero: drop down the rope, watch the agent, react at line 19 ---------- */
+const rope=document.getElementById('ropeNinja'), vW=document.getElementById('vWatch'), l19=document.getElementById('heroL19'), hb=document.getElementById('heroBang'), capT=document.getElementById('heroCapTxt');
+mountNinja(rope,'hang',{look:-1});
+const STOP=5.4;
+function heroStart(){
+  l19.classList.remove('on'); hb.classList.remove('on'); mountNinja(rope,'hang',{look:-1});
+  capT.textContent='Claude Code: “Cap every discount at $50 and add a test.”';
+  vW.currentTime=0; vW.play().catch(()=>{});
+}
+vW.addEventListener('timeupdate',()=>{
+  if(vW.currentTime>=STOP && !vW.paused){ vW.pause();
+    l19.classList.add('on'); hb.classList.add('on'); mountNinja(rope,'hang',{look:1});
+    capT.innerHTML='<b>Line 19</b> · an order of exactly $100 gets 20% off. No test says it should.';
+  }
+});
+document.getElementById('replay').onclick=heroStart;
+requestAnimationFrame(()=>setTimeout(()=>{ rope.classList.remove('up'); setTimeout(()=>{ if(!RM) rope.classList.add('sway'); },1100); },250));
+if(RM){ vW.currentTime=STOP; l19.classList.add('on'); hb.classList.add('on'); }
+else if(vW.readyState>=2) heroStart(); else vW.addEventListener('loadeddata',heroStart,{once:true});
+
+/* ---------- the bug: ninja crouches beside the code, throws a shuriken into the gutter of line 19 ---------- */
+const cn=document.getElementById('crouchNinja'), stage=document.getElementById('bugStage'), sh=document.getElementById('shuriken');
+mountNinja(cn,'stand',{look:1});
+let thrown=false;
+function throwStar(){
+  if(thrown) return; thrown=true;
+  mountNinja(cn,'crouch',{look:1}); document.getElementById('bugBang').classList.add('on');
+  const sr=stage.getBoundingClientRect(), nr=cn.getBoundingClientRect(), g=document.getElementById('gut19').getBoundingClientRect();
+  const x0=nr.left-sr.left+nr.width*.8, y0=nr.top-sr.top+nr.height*.45;
+  const x1=g.left-sr.left+g.width/2-15, y1=g.top-sr.top+g.height/2-15;
+  sh.style.left='0';sh.style.top='0';sh.style.opacity='1';
+  const done=()=>{ sh.style.transform=`translate(${x1}px,${y1}px)`; document.getElementById('line19').classList.add('hot'); document.getElementById('bugTag').classList.add('on'); };
+  if(RM){ done(); return; }
+  setTimeout(()=>{
+    const a=sh.animate([{transform:`translate(${x0}px,${y0}px) rotate(0)`},{transform:`translate(${(x0+x1)/2}px,${Math.min(y0,y1)-90}px) rotate(540deg)`},{transform:`translate(${x1}px,${y1}px) rotate(1080deg)`}],{duration:700,easing:'cubic-bezier(.3,.1,.4,1)'});
+    a.onfinish=done;
+  },450);
+}
+new IntersectionObserver((es,ob)=>{ if(es[0].isIntersecting){ setTimeout(throwStar,500); ob.disconnect(); } },{threshold:.6}).observe(stage);
+
+/* ---------- path: ninja hops service to service as you scroll ---------- */
+const path=document.getElementById('path'), pn=document.getElementById('pathNinja'), svcs=[...document.querySelectorAll('.svc')], pb=document.getElementById('pathBang'), pin=pn.parentElement;
+const ptag=document.createElement('div'); ptag.className='path-tag'; ptag.innerHTML='<b>exactly $100</b> takes the 20% path · no test'; pin.appendChild(ptag);
+const pTxt=document.getElementById('pathTxt');
+function target(i){
+  const r=svcs[i].getBoundingClientRect(), pr=pin.getBoundingClientRect(), w=pn.offsetWidth, h=pn.offsetHeight;
+  const mobile=innerWidth<=880, feet=h*(210/220);
+  if(mobile) return {x:r.right-pr.left+8, y:r.bottom-pr.top-feet};
+  return {x:r.left-pr.left+r.width*.62-w/2, y:r.top-pr.top-feet+2};
+}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function pathFrame(){
+  const r=path.getBoundingClientRect(), p=clamp(-r.top/(r.height-innerHeight));
+  // 0→1 hop at .14–.32, 1→2 hop at .40–.58, crouch at pricing after .62
+  const hops=[[.14,.32,0,1],[.40,.58,1,2]];
+  let pos=target(0), pose='stand', dir=1, look=1, at=0;
+  for(const [a,b,i,j] of hops){
+    if(p>=b){ pos=target(j); at=j; continue; }
+    if(p>a){ const t=ease((p-a)/(b-a)), A=target(i), B=target(j); pos={x:A.x+(B.x-A.x)*t, y:A.y+(B.y-A.y)*t-Math.sin(t*Math.PI)*110}; pose='jump'; dir=Math.sign(B.x-A.x)||1; at=-1; }
+    break;
+  }
+  const found=p>.64;
+  if(at===2 && found){ pose='crouch'; look=-.6; }
+  pn.style.transform=`translate(${pos.x}px,${pos.y}px)`;
+  pn.querySelector('svg') ; mountNinja(pn,pose,{look});
+  pn.firstElementChild.style.transform=dir<0?'scaleX(-1)':'';
+  svcs.forEach((s,i)=>{ s.classList.toggle('visited', i<=Math.max(at,0) || (at===-1 && i===0) || p>.32&&i<=1 || p>.58&&i<=2); });
+  svcs[2].classList.toggle('hot',found); svcs[2].classList.toggle('done',found); svcs[3].classList.toggle('done',p>.8); svcs[3].classList.toggle('visited',p>.8);
+  pb.classList.toggle('on',found);
+  ptag.classList.toggle('on',found);
+  if(found){ const sr=svcs[2].getBoundingClientRect(), pr=pin.getBoundingClientRect();
+    if(innerWidth<=880){ ptag.style.left=(sr.left-pr.left)+'px'; ptag.style.top=(sr.top-pr.top-34)+'px'; }
+    else { ptag.style.left=(sr.left-pr.left)+'px'; ptag.style.top=(sr.bottom-pr.top+14)+'px'; } }
+  pTxt.textContent = p<.14 ? 'WTFCode runs your whole repo on your Mac and traces one request end to end.'
+    : p<.62 ? 'storefront → gateway → pricing. Each service it passes lights up.'
+    : p<.8 ? 'Pricing. $100.00 with BULK20 comes out as $80.00, and no test covers it.'
+    : 'Ledger posts $80.00. Now you know before you merge, not after the refund.';
+}
+addEventListener('scroll',()=>requestAnimationFrame(pathFrame),{passive:true}); addEventListener('resize',pathFrame); pathFrame();
+
+/* ---------- reveals + autoplay videos in view ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); }),{threshold:.2});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const vio=new IntersectionObserver(es=>es.forEach(e=>{ const v=e.target; if(e.isIntersecting&&!RM) v.play().catch(()=>{}); else v.pause(); }),{threshold:.4});
+document.querySelectorAll('video[data-auto]').forEach(v=>vio.observe(v));
+</script>
+</body>
+</html>
