@@ -1,0 +1,1 @@
+const t=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}),n=t.format(499/100),e=t.format(4999/100),y=t.format(Math.round(4999/12)/100),r=`${Math.floor(100*(12*499-4999)/(12*499))}%`;export{e as a,y as b,n as m,r as y};
